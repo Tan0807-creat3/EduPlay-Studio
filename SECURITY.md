@@ -18,7 +18,7 @@ This document explains how to report security vulnerabilities related to EduPlay
 
 Please do not publicly disclose vulnerabilities before contacting the maintainers.
 
-- Email: eduplay.line@hotmail.com
+- Email: support@eduplay-studio.io.vn
 
 Include:
 - OS + Python version
