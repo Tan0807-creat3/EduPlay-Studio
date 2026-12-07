@@ -2722,6 +2722,7 @@ class MainWindow(QMainWindow):
                     theme_name = str(sm.get("theme", "dark") or "dark").lower()
             except Exception:
                 theme_name = "dark"
+            _theme_name = "dark"
             try:
                 from eduplay.ui.theme import ThemeManager
                 _theme_name = str(theme_name or "dark").strip().lower()
@@ -2736,11 +2737,20 @@ class MainWindow(QMainWindow):
                 accent_soft = "rgba(%d, %d, %d, 0.14)" % (_acc.red(), _acc.green(), _acc.blue())
             except Exception:
                 accent_soft = "rgba(127, 86, 217, 0.14)"
-            bg = pal["background"]
-            card = pal["card_bg"]
-            text_color = pal["text"]
-            sub_color = pal["secondary"]
-            body_color = pal["text"]
+            if _theme_name == "light":
+                # Light: trang thuan + chu den (tuong phan cao)
+                bg = "#FFFFFF"
+                card = "#FFFFFF"
+                text_color = "#111827"
+                sub_color = "#5F6672"
+                body_color = "#1F2937"
+            else:
+                # Dark: giu be toi, chu sang de de doc
+                bg = pal["background"]
+                card = pal["card_bg"]
+                text_color = "#FFFFFF"
+                sub_color = "#C6CCD8"
+                body_color = "#EAF0F8"
             accent = pal["primary"]
             line = pal["card_border"]
             close_bg = pal["input_bg"]

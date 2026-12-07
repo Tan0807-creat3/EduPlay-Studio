@@ -2527,6 +2527,7 @@ class EditorCenterPanel(QWidget):
             # light) instead of hard-coded colors.  Every selector is scoped
             # to an objectName so the generic rules cannot clobber the inline
             # math-toolbar button (its text used to get clipped here).
+            _theme_name = "dark"
             try:
                 from eduplay.ui.theme import ThemeManager
                 _theme_name = str(theme or "dark").strip().lower()
@@ -2536,19 +2537,29 @@ class EditorCenterPanel(QWidget):
             except Exception:
                 from eduplay.ui.theme import ThemeManager as _TM
                 pal = _TM().get_theme("dark")
+            if _theme_name == "light":
+                # Light: trang thuan + chu den
+                dlg_bg = "#FFFFFF"
+                lbl_color = "#111827"
+                input_text_c = "#1F2937"
+            else:
+                # Dark: chu sang de de doc
+                dlg_bg = pal["background"]
+                lbl_color = "#FFFFFF"
+                input_text_c = "#F1F5F9"
 
             dlg.setStyleSheet(f"""
                 QDialog {{
-                    background-color: {pal['background']};
+                    background-color: {dlg_bg};
                 }}
                 QLabel {{
-                    color: {pal['text']};
+                    color: {lbl_color};
                     font-size: 13px;
                     background: transparent;
                 }}
                 QTextEdit {{
                     background-color: {pal['input_bg']};
-                    color: {pal['input_text']};
+                    color: {input_text_c};
                     border: 1px solid {pal['input_border']};
                     border-radius: 8px;
                     padding: 8px;
@@ -2560,7 +2571,7 @@ class EditorCenterPanel(QWidget):
                 }}
                 QSpinBox {{
                     background-color: {pal['input_bg']};
-                    color: {pal['input_text']};
+                    color: {input_text_c};
                     border: 1px solid {pal['input_border']};
                     border-radius: 8px;
                     padding: 6px 8px;
@@ -2603,7 +2614,7 @@ class EditorCenterPanel(QWidget):
                 }}
                 QPushButton#cancelBtn {{
                     background-color: {pal['card_bg']};
-                    color: {pal['text']};
+                    color: {lbl_color};
                     border: 1px solid {pal['card_border']};
                     border-radius: 10px;
                     padding: 10px 22px;
