@@ -2722,7 +2722,33 @@ class MainWindow(QMainWindow):
                     theme_name = str(sm.get("theme", "dark") or "dark").lower()
             except Exception:
                 theme_name = "dark"
-            is_dark = "dark" in theme_name
+            try:
+                from eduplay.ui.theme import ThemeManager
+                _theme_name = str(theme_name or "dark").strip().lower()
+                if _theme_name not in ("dark", "light"):
+                    _theme_name = "dark"
+                pal = ThemeManager().get_theme(_theme_name)
+            except Exception:
+                from eduplay.ui.theme import ThemeManager as _TM
+                pal = _TM().get_theme("dark")
+            try:
+                _acc = QColor(pal["primary"])
+                accent_soft = "rgba(%d, %d, %d, 0.14)" % (_acc.red(), _acc.green(), _acc.blue())
+            except Exception:
+                accent_soft = "rgba(127, 86, 217, 0.14)"
+            bg = pal["background"]
+            card = pal["card_bg"]
+            text_color = pal["text"]
+            sub_color = pal["secondary"]
+            body_color = pal["text"]
+            accent = pal["primary"]
+            line = pal["card_border"]
+            close_bg = pal["input_bg"]
+            close_hover = pal["card_border"]
+            close_border = pal["card_border"]
+            cta_bg = pal["button_bg"]
+            cta_hover = pal["button_hover"]
+            cta_fg = pal["button_text"]
 
             class FeedbackSurveyDialog(QDialog):
                 def __init__(self, parent=None):
@@ -2747,36 +2773,6 @@ class MainWindow(QMainWindow):
                         pass
 
             dlg = FeedbackSurveyDialog(self)
-            if is_dark:
-                bg = "#17181B"
-                card = "#1F2127"
-                text_color = "#F3F4F6"
-                sub_color = "#AEB4BF"
-                body_color = "#D7DBE3"
-                accent = "#F59E0B"
-                accent_soft = "rgba(245,158,11,0.14)"
-                line = "#343842"
-                close_bg = "#242730"
-                close_hover = "#2E323C"
-                close_border = "#3A3F4B"
-                cta_bg = "#F59E0B"
-                cta_hover = "#FBBF24"
-                cta_fg = "#171717"
-            else:
-                bg = "#FCFCFD"
-                card = "#FFFFFF"
-                text_color = "#18181B"
-                sub_color = "#5F6672"
-                body_color = "#3F4550"
-                accent = "#D97706"
-                accent_soft = "rgba(217,119,6,0.10)"
-                line = "#E7E9EE"
-                close_bg = "#F4F5F7"
-                close_hover = "#ECEEF2"
-                close_border = "#D9DEE6"
-                cta_bg = "#D97706"
-                cta_hover = "#B45309"
-                cta_fg = "#FFFFFF"
 
             dlg.setStyleSheet(f"""
                 QDialog {{

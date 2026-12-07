@@ -26,6 +26,16 @@ def _question_theme_is_dark() -> bool:
         return True
 
 
+def _question_font_pt(widget) -> float:
+    """Formula glyphs should match the surrounding list text size."""
+    try:
+        from PySide6.QtGui import QFontInfo
+        pt = float(QFontInfo(widget.font()).pointSizeF() or 0.0)
+    except Exception:
+        pt = 0.0
+    return pt if pt >= 8.0 else 10.0
+
+
 def _build_question_segments(prefix: str, raw_text: str):
     """Split ``"Q1: ..."`` into ("text", str) / ("latex", str) segments so the
     question list can render formulas like the editor does.
@@ -57,7 +67,7 @@ def _build_question_segments(prefix: str, raw_text: str):
     return segs
 
 
-def _question_segments_height(segs, dark: bool) -> int:
+def _question_segments_height(segs, dark: bool, pt: float = 0.0) -> int:
     """Row height tall enough for the tallest rendered formula."""
     h = 0.0
     try:
@@ -65,7 +75,7 @@ def _question_segments_height(segs, dark: bool) -> int:
         for kind, val in segs or []:
             if kind != "latex":
                 continue
-            pm = formula_pixmap(val, dark=dark)
+            pm = formula_pixmap(val, dark=dark, pt=(pt or None))
             if pm.isNull():
                 continue
             dpr = float(pm.devicePixelRatio() or 1.0)
@@ -93,6 +103,7 @@ class _QuestionListDelegate(QStyledItemDelegate):
         dark = _question_theme_is_dark()
         selected = bool(option.state & QStyle.State_Selected)
         color = QColor("#FFFFFF") if selected else (QColor("#E2E8F0") if dark else QColor("#1F2937"))
+        pt = _question_font_pt(widget) if widget is not None else 10.0
 
         try:
             from eduplay.ui.widgets.math_inline import formula_pixmap
@@ -126,7 +137,7 @@ class _QuestionListDelegate(QStyledItemDelegate):
                 painter.drawText(x, baseline, val)
                 x += w
             else:
-                pm = formula_pixmap(val, dark=dark) if formula_pixmap else None
+                pm = formula_pixmap(val, dark=dark, pt=pt) if formula_pixmap else None
                 if pm is None or pm.isNull():
                     continue
                 dpr = float(pm.devicePixelRatio() or 1.0)
@@ -142,7 +153,14 @@ class _QuestionListDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index):
         segs = index.data(_QUESTION_SEGMENTS_ROLE)
-        h = _question_segments_height(segs, _question_theme_is_dark()) if segs else 0
+        h = 0
+        if segs:
+            try:
+                from PySide6.QtGui import QFontInfo
+                _pt = float(QFontInfo(option.font).pointSizeF() or 0.0)
+            except Exception:
+                _pt = 0.0
+            h = _question_segments_height(segs, _question_theme_is_dark(), _pt)
         base = super().sizeHint(option, index)
         return QSize(base.width(), max(48, int(h) + 16, base.height()))
 
@@ -882,7 +900,9 @@ class EditorLeftPanel(QWidget):
                 segs = _build_question_segments(f"Q{i+1}: ", q_text)
                 if segs:
                     item.setData(_QUESTION_SEGMENTS_ROLE, segs)
-                    row_h = _question_segments_height(segs, _question_theme_is_dark())
+                    row_h = _question_segments_height(
+                        segs, _question_theme_is_dark(), _question_font_pt(self.questions_list)
+                    )
                     item.setSizeHint(QSize(0, max(48, row_h + 16)))
                 else:
                     item.setSizeHint(QSize(0, 48))
