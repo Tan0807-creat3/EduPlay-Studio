@@ -54,7 +54,15 @@ class ThemeManager(QObject):
                 }
             }
         return cls._instance
-    
+
+    def __init__(self, *args, **kwargs):
+        # ThemeManager is a module-level singleton; calling ThemeManager() a
+        # second time must not re-initialize the underlying QObject
+        # (PySide6 raises "can't initialize a QObject twice").
+        if getattr(self, "_initialized", False):
+            return
+        QObject.__init__(self)
+        self._initialized = True
     @property
     def current_theme(self) -> str:
         """Get current theme name"""
