@@ -2716,12 +2716,16 @@ class MainWindow(QMainWindow):
             return
         try:
             sm = getattr(self, "settings_manager", None)
-            theme_name = "dark"
+            theme_name = "light"
             try:
                 if sm is not None:
-                    theme_name = str(sm.get("theme", "dark") or "dark").lower()
+                    if hasattr(sm, "get_theme"):
+                        # Nguon chuan cua theme (default "light", giong toan app)
+                        theme_name = str(sm.get_theme() or "light").lower()
+                    else:
+                        theme_name = str(sm.get("theme", "light") or "light").lower()
             except Exception:
-                theme_name = "dark"
+                theme_name = "light"
             _theme_name = "dark"
             try:
                 from eduplay.ui.theme import ThemeManager
