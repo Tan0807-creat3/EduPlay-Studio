@@ -1299,5 +1299,7 @@
   "editor.export_exam_dialog_filter": "Word-Dateien (*.docx);;Alle Dateien (*.*)",
   "export.exam.tf_mark_true": "Richtig",
   "export.exam.tf_mark_false": "Falsch",
-  "editor.saving_project": "Projekt wird gespeichert..."
+  "editor.saving_project": "Projekt wird gespeichert...",
+  "export.exam.exam_title": "PRÜFUNG",
+  "export.exam.year_line": "SCHULJAHR {y1} – {y2}"
 }

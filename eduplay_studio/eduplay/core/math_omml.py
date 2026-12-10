@@ -49,7 +49,7 @@ _SYMBOLS = {
     "longleftarrow": "⟵", "implies": "⇒", "iff": "⇔", "uparrow": "↑",
     "downarrow": "↓", "updownarrow": "↕", "rightleftharpoons": "⇌",
     "infty": "∞", "partial": "∂", "hbar": "ℏ", "ell": "ℓ", "Re": "ℜ", "Im": "ℑ",
-    "aleph": "ℵ", "prime": "′", "degree": "°", "circ": "∘", "bullet": "•",
+    "aleph": "ℵ", "prime": "′", "degree": "°", "circ": "°", "bullet": "•",
     "sum": "∑", "prod": "∏", "coprod": "∐", "int": "∫", "iint": "∬",
     "iiint": "∭", "oint": "∮",
     "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ϵ",
@@ -262,8 +262,10 @@ def _tokenize(expr: str):
                     g, j2 = _read_group(expr, j)
                     if g is not None:
                         flush()
-                        acc = {"vec": "⃗", "hat": "^", "widehat": "^",
-                               "widetilde": "~", "overbrace": "⏞", "underbrace": "⏟"}.get(cmd, "^")
+                        # Phai dung ky tu dau COMBINING (U+0302...) — neu dung
+                        # ASCII "^" Word se ve dau mu lech/kem dep.
+                        acc = {"vec": "⃗", "hat": "̂", "widehat": "̂",
+                               "widetilde": "̃", "overbrace": "⏞", "underbrace": "⏟"}.get(cmd, "̂")
                         items.append((
                             "math",
                             "<m:acc><m:accPr><m:chr m:val=\"%s\"/></m:accPr><m:e>%s</m:e></m:acc>"

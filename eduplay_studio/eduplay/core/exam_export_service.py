@@ -95,6 +95,10 @@ class ExamExportService:
         self._setup_page(doc)
 
         groups = self._classify(questions)
+        # Điểm theo app; nếu tổng vượt 100 thì chuẩn hoá về đúng 100 điểm
+        # (giữ nguyên tỷ lệ trọng số giữa các câu).
+        raw_total = sum(self._raw_points(q) for q in questions)
+        self._point_scale = (100.0 / raw_total) if raw_total > 100 else 1.0
         total_points = sum(self._points(q) for q in questions)
 
         self._build_header(doc, len(questions), total_points)
@@ -141,19 +145,27 @@ class ExamExportService:
         lines = [str(a).strip() for a in answers if str(a).strip()]
         return any(len(line) > _ESSAY_ANSWER_LENGTH_LIMIT for line in lines)
 
-    @staticmethod
-    def _points(q: dict) -> float:
-        try:
-            return float((q or {}).get("points", 0) or 0)
-        except Exception:
-            return 0.0
+    def _points(self, q: dict) -> float:
+        """Điểm của câu (đã chuẩn hoá nếu tổng đề vượt 100 điểm)."""
+        raw = self._raw_points(q)
+        scale = getattr(self, "_point_scale", 1.0) or 1.0
+        if scale == 1.0:
+            return raw
+        return round(raw * scale, 2)
 
     @staticmethod
-    def _points_text(q: dict) -> str:
-        p = ExamExportService._points(q)
+    def _raw_points(q: dict) -> float:
+        try:
+            v = float((q or {}).get("points", 1) or 0)
+        except Exception:
+            v = 0.0
+        return v if v > 0 else 1.0
+
+    def _points_text(self, q: dict) -> str:
+        p = self._points(q)
         if p <= 0:
             return ""
-        return ("%.1f" % p).replace(".", ",").rstrip(",0") + " điểm" if p else ""
+        return self._fmt_points(p) + " điểm"
 
     # ------------------------------------------------------------------ #
     #  Page setup + header
@@ -170,45 +182,95 @@ class ExamExportService:
             section.right_margin = Cm(1.5)
 
     def _build_header(self, doc, n_questions, total_points):
+        """Đầu trang trang 1 — bám theo mẫu docs/De_kiem_tra_mau_Toan_10.docx:
+
+        * Tiêu đề căn giữa, đậm, 14pt (tên đề).
+        * Bảng 2 ô CÓ VIỀN: trái (Sở/Trường/(Đề gồm … trang)) —
+          phải (Năm học/Môn/Thời gian/Mã đề).
+        * Dòng "Họ và tên thí sinh …" + dòng "Lưu ý:" in đậm (12pt).
+        """
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Cm, Pt
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import qn
 
         lang = self.lang
-        name = str(self.project.get("name") or "").strip() or _t("export.exam.default_title", lang, "ĐỀ KIỂM TRA")
+        name = str(self.project.get("name") or "").strip()
 
-        # 3-col institutional header: Sở | Trường | (Đề gồm … trang)
-        table = doc.add_table(rows=1, cols=3)
-        table.alignment = 0
+        # 1) Tiêu đề lớn căn giữa (14pt, đậm) — tên đề
+        title = name.upper() if name else _t("export.exam.default_title", lang, "ĐỀ KIỂM TRA")
+        self._center(doc, title, bold=True, size=14)
+
+        # 2) Bảng 2 ô có viền như mẫu
+        table = doc.add_table(rows=1, cols=2)
+        table.alignment = 1  # center
         c = table.rows[0].cells
-        self._cell_text(c[0], _t("export.exam.department_line", lang, "SỞ GIÁO DỤC VÀ ĐÀO TẠO ……………"), bold=True)
-        self._cell_text(c[1], _t("export.exam.school_line", lang, "TRƯỜNG THPT ……………………"), bold=True)
-        self._cell_text(c[2], _t("export.exam.pages_note", lang, "(Đề gồm … trang)"), italic=True)
+        try:
+            c[0].width = Cm(8.5)
+            c[1].width = Cm(8.5)
+        except Exception:
+            pass
 
-        # Centered title block
-        self._center(doc, name.upper(), bold=True, size=14)
+        def _line(cell, text, bold=False, italic=False):
+            p = cell.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = p.add_run(text)
+            run.bold = bold
+            run.italic = italic
+            return p
+
+        # Ô trái: đơn vị
+        c[0].paragraphs[0].text = ""
+        _line(c[0], _t("export.exam.department_line", lang, "SỞ GIÁO DỤC VÀ ĐÀO TẠO ……………"), bold=True)
+        _line(c[0], _t("export.exam.school_line", lang, "TRƯỜNG THPT ……………………"), bold=True)
+        _line(c[0], _t("export.exam.pages_note", lang, "(Đề gồm … trang)"), italic=True)
+
+        # Ô phải: đề thi
+        c[1].paragraphs[0].text = ""
+        if not name:
+            _line(c[1], _t("export.exam.exam_title", lang, "ĐỀ KIỂM TRA"), bold=True)
         try:
             year = date.today().year
-            year_text = "NĂM HỌC %d – %d" % (year, year + 1)
+            year_text = _t("export.exam.year_line", lang, "NĂM HỌC {y1} – {y2}", y1=year, y2=year + 1)
         except Exception:
             year_text = "NĂM HỌC ………"
-        self._center(doc, year_text, bold=True, size=13)
+        _line(c[1], year_text, bold=True)
         subject = str(self.project.get("subject") or "").strip() or "………"
         grade = str(self.project.get("grade") or "").strip() or "………"
-        self._center(doc, _t("export.exam.subject_line", lang, "Môn:") + " %s – " % subject + _t("export.exam.grade_line", lang, "Lớp") + " %s" % grade, bold=True, size=13)
-        self._center(doc, _t("export.exam.duration_line", lang, "Thời gian làm bài: ……… phút"), italic=False)
-        self._center(doc, _t("export.exam.note_line", lang, "(không kể thời gian phát đề)"), italic=True)
+        _line(c[1], _t("export.exam.subject_line", lang, "Môn:") + " %s – %s %s" % (
+            subject, _t("export.exam.grade_line", lang, "Lớp"), grade), bold=True)
+        _line(c[1], _t("export.exam.duration_line", lang, "Thời gian làm bài: ……… phút"), italic=True)
+        _line(c[1], _t("export.exam.note_line", lang, "(không kể thời gian phát đề)"), italic=True)
+        _line(c[1], _t("export.exam.exam_code", lang, "Mã đề 101"), bold=True)
 
-        # Mã đề (right aligned) + student info line + lưu ý
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(4)
-        run = p.add_run(_t("export.exam.exam_code", lang, "Mã đề 101"))
-        run.bold = True
-        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        # Viền bảng như mẫu
+        try:
+            tbl = table._tbl
+            tblPr = tbl.tblPr
+            old_borders = tblPr.find(qn("w:tblBorders"))
+            if old_borders is not None:
+                tblPr.remove(old_borders)
+            borders = parse_xml(
+                '<w:tblBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                '<w:top w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                '<w:left w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                '<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                '<w:right w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                '<w:insideH w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                '<w:insideV w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+                "</w:tblBorders>"
+            )
+            tblPr.append(borders)
+        except Exception:
+            pass
 
+        # 3) Dòng thí sinh + lưu ý (in đậm như mẫu)
         p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(8)
         p.add_run(_t("export.exam.student_line", lang, "Họ và tên thí sinh: ……………………………………  Số báo danh: ……………"))
         p = doc.add_paragraph()
-        p.add_run(_t("export.exam.warning_line", lang, "Lưu ý: Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm."))
+        run = p.add_run(_t("export.exam.warning_line", lang, "Lưu ý: Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm."))
+        run.bold = True
         p.paragraph_format.space_after = Pt(10)
 
     # ------------------------------------------------------------------ #
@@ -506,7 +568,7 @@ class ExamExportService:
         run = p.add_run(_t(
             "export.exam.total_note", lang,
             "Ghi chú: Điểm toàn bài là {points} điểm. Thí sinh giải đúng bằng cách khác vẫn được đủ điểm tương ứng.",
-            points=self._fmt_points(total_points) or "10",
+            points=("100" if (getattr(self, "_point_scale", 1.0) or 1.0) != 1.0 else (self._fmt_points(total_points) or "10")),
         ))
         run.italic = True
 
@@ -573,7 +635,10 @@ class ExamExportService:
             return ""
         if v <= 0:
             return ""
-        s = ("%.1f" % v).rstrip("0").rstrip(".")
+        # Hiển thị tối đa 2 chữ số thập phân (điểm chuẩn hoá có thể lẻ)
+        s = ("%.2f" % v).rstrip("0").rstrip(".")
+        if "," not in s and "." not in s:
+            s = ("%.1f" % v).rstrip("0").rstrip(".")
         return s.replace(".", ",")
 
     def _part_title(self, doc, text):
