@@ -35,7 +35,7 @@ except Exception:  # pragma: no cover
     math_omml = None
 
 
-_ESSAY_ANSWER_LENGTH_LIMIT = 60
+_ESSAY_ANSWER_LENGTH_LIMIT = 100  # đáp án dài hơn 100 ký tự mới thành tự luận
 _TF_RUBRIC = (
     "Thí sinh trả lời từ câu {start} đến câu {end}. Trong mỗi câu, ở từng ý "
     "a), b), c), d), thí sinh đánh dấu “Đúng” hoặc “Sai” vào ô tương ứng. "
@@ -131,12 +131,10 @@ class ExamExportService:
 
     @staticmethod
     def _is_essay(q: dict) -> bool:
-        """Quy tắc: đáp án ngắn có xuống dòng hoặc khá dài -> tự luận."""
+        """Quy tắc: chỉ đáp án dài hơn 100 ký tự mới thành tự luận."""
         answers = list((q or {}).get("answers", []) or [])
         lines = [str(a).strip() for a in answers if str(a).strip()]
-        if len(lines) >= 2:
-            return True
-        return any(len(line) >= _ESSAY_ANSWER_LENGTH_LIMIT for line in lines)
+        return any(len(line) > _ESSAY_ANSWER_LENGTH_LIMIT for line in lines)
 
     @staticmethod
     def _points(q: dict) -> float:
@@ -510,17 +508,30 @@ class ExamExportService:
         if part == "mc":
             options = list(q.get("options", []) or [])
             letters = "ABCDEFGH"
+
+            def _opt_text(o) -> str:
+                if isinstance(o, dict):
+                    return str(o.get("text") or o.get("label") or o.get("value") or "").strip()
+                return str(o or "").strip()
+
+            # Ưu tiên correct_answer dạng chỉ số (0 = A, 1 = B, …) — định dạng
+            # phổ biến khi import từ Word/PDF (options là list chuỗi).
+            ca = q.get("correct_answer")
+            if isinstance(ca, int) and not isinstance(ca, bool) and 0 <= ca < len(options):
+                return letters[ca] + ". " + _opt_text(options[ca])
             for i, opt in enumerate(options):
-                correct = bool(opt.get("correct")) if isinstance(opt, dict) else False
-                if correct:
-                    return letters[i] + ". " + str(opt.get("text") if isinstance(opt, dict) else opt).strip()
+                if isinstance(opt, dict) and bool(opt.get("correct")):
+                    return letters[i] + ". " + _opt_text(opt)
             return "—"
         if part == "tf":
             mark_true = _t("export.exam.tf_mark_true", lang, "== Đúng")
             mark_false = _t("export.exam.tf_mark_false", lang, "== Sai")
             stmts = list(q.get("statements", []) or [])
             if not stmts:
-                return mark_true if bool(q.get("correct_answer")) else mark_false
+                ca_tf = q.get("correct_answer")
+                if isinstance(ca_tf, str) and ca_tf.strip():
+                    return ca_tf.strip()
+                return mark_true if bool(ca_tf) else mark_false
             lines = []
             for i, s in enumerate(stmts):
                 mark = mark_true if bool(s.get("correct")) else mark_false
@@ -529,10 +540,13 @@ class ExamExportService:
         if part == "matching":
             pairs = list(q.get("pairs", []) or [])
             return "; ".join("%d → %s" % (i + 1, chr(97 + i)) for i in range(len(pairs)))
-        # essay / short
+        # essay / short — LUÔN có đáp án trong phần đáp án
         answers = list(q.get("answers", []) or [])
         lines = [str(a).strip() for a in answers if str(a).strip()]
         if not lines:
+            expl = str(q.get("explanation") or "").strip()
+            if expl:
+                return expl
             return _t("export.exam.essay_open", lang, "(Tự luận — theo hướng dẫn chấm)")
         if self._is_essay(q):
             return _t("export.exam.essay_answer_note", lang, "Tự luận: ") + " | ".join(lines)

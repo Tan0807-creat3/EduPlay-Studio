@@ -383,6 +383,21 @@ def _normalize_math_formulas(text: str) -> str:
     return text
 
 
+def _tidy_math_gaps(s: str) -> str:
+    """Dọn dấu câu lặp do công thức (ảnh/OLE) bị mất để lại: " ; ; ." -> " ;".
+
+    Không đụng vào số thập phân kiểu "1,5" hay câu văn bình thường.
+    """
+    try:
+        s = str(s or "")
+        s = re.sub(r"(?:\s*[;,.]\s*){2,}", lambda m: "; " if ";" in m.group(0) else " " + m.group(0).strip()[0] + " ", s)
+        s = re.sub(r"\s*;\s*$", "", s)
+        s = re.sub(r"\s{2,}", " ", s)
+        return s.strip()
+    except Exception:
+        return s
+
+
 def _extract_text_from_docx_paragraph(paragraph) -> str:
     """Lay toan bo text cua mot paragraph DOCX, bao gom OMML math va MathType OLE formulas."""
     try:
@@ -413,6 +428,16 @@ def _extract_text_from_docx_paragraph(paragraph) -> str:
                     if k.endswith('id') and v in part_rels:
                         wmf = getattr(part_rels[v], 'blob', b'')
                         m_txt = _extract_mathtype_wmf_text(wmf)
+                        if m_txt:
+                            return m_txt
+            elif ntag == 'OLEObject':
+                # Cong thuc MathType: du lieu MTEF nam trong file nhung
+                # word/embeddings/oleObjectN.bin (quan he cua o:OLEObject),
+                # con word/media/*.wmf chi la anh hien thi. Doc ca hai.
+                for k, v in n.attrib.items():
+                    if k.endswith('id') and v in part_rels:
+                        blob = getattr(part_rels[v], 'blob', b'')
+                        m_txt = _extract_mathtype_wmf_text(blob)
                         if m_txt:
                             return m_txt
         return ""
@@ -688,8 +713,35 @@ class ImportService:
     def __init__(self):
         """Initialize import service"""
         self.templates_dir = Path(__file__).parent.parent.parent / "assets_bundle" / "templates"
-
-
+    
+    def get_available_templates(self) -> List[Dict]:
+        """Get list of available sample templates"""
+        templates = []
+        
+        if self.templates_dir.exists():
+            for file_path in self.templates_dir.glob("*.txt"):
+                template_name = file_path.stem.replace("_", " ").title()
+                templates.append({
+                    "name": template_name,
+                    "file": str(file_path),
+                    "description": I18n.t("import.template_desc_prefix") + template_name.lower()
+                })
+        
+        return templates
+    
+    def load_template(self, template_name: str) -> List[Dict]:
+        """Load questions from a template file"""
+        template_path = self.templates_dir / f"{template_name}.txt"
+        
+        if not template_path.exists():
+            # Try with underscores
+            template_path = self.templates_dir / f"{template_name.replace(' ', '_').lower()}.txt"
+        
+        if template_path.exists():
+            return self.import_from_txt(str(template_path))
+        else:
+            return []
+    
     def _resolve_user_file(self, file_path: str) -> str:
         """Resolve user file path via PathResolver (OneDrive, file://, %20, long path)."""
         if not file_path:
@@ -754,9 +806,9 @@ class ImportService:
                  # Fallback just in case, but usually smart parser catches blocks
                  pass
 
-
+            
         except Exception as e:
-            pass
+            print(f"Error importing from TXT: {e}")
         
         return questions
     
@@ -1940,12 +1992,27 @@ class ImportService:
                 imgs = []
                 for node in p._element.iter():
                     tag = node.tag.split('}')[-1]
+                    # Bỏ qua ảnh nằm trong <w:object> — đó là ảnh hiển thị
+                    # của công thức MathType/OLE (nội dung được lấy qua text),
+                    # không phải hình vẽ minh hoạ của câu hỏi.
+                    _anc = node.getparent()
+                    _in_obj = False
+                    while _anc is not None:
+                        _atag = _anc.tag.split('}')[-1]
+                        if _atag in ('object', 'OLEObject'):
+                            _in_obj = True
+                            break
+                        _anc = _anc.getparent()
+                    if _in_obj:
+                        continue
                     rId = None
                     if tag == 'blip':
                         for k, v in node.attrib.items():
                             if k.endswith('embed') or k.endswith('link'):
                                 rId = v; break
                     elif tag == 'imagedata':
+                        # v:imagedata NGOAI w:object co the la hinh ve that
+                        # (anh VML legacy) — lay nhu anh minh hoa binh thuong.
                         for k, v in node.attrib.items():
                             if k.endswith('id') or k.endswith('href'):
                                 rId = v; break
@@ -1953,8 +2020,14 @@ class ImportService:
                         rel = doc.part.related_parts[rId]
                         blob = getattr(rel, 'blob', b'')
                         ctype = getattr(rel, 'content_type', '')
-                        # Extract diagram / illustration images
-                        if ('png' in ctype or 'jpeg' in ctype or 'jpg' in ctype or 'gif' in ctype) or len(blob) > 2000:
+                        # Chi nhan anh minh hoa that (png/jpeg/gif); metafile
+                        # (wmf/emf) hau nhu la anh cong thuc — bo qua de khoi
+                        # attach anh "ma" vao cau hoi.
+                        if 'image' in (ctype or ''):
+                            # Ảnh inline quá nhỏ (< 5KB) hầu như là ảnh công thức
+                            # toán (PNG render của MathType/OMML) — bỏ qua.
+                            if len(blob) < 5000:
+                                continue
                             data_uri = _convert_image_to_png_data_uri(blob, ctype)
                             if data_uri:
                                 imgs.append(data_uri)
@@ -2080,6 +2153,7 @@ class ImportService:
                 q_num = m_q.group(1)
                 raw_content = m_q.group(2).strip()
                 clean_stem, diff = _extract_difficulty_from_text(raw_content)
+                clean_stem = _tidy_math_gaps(clean_stem)
                 current_q = {
                     "num": q_num,
                     "question": clean_stem,
@@ -2113,6 +2187,16 @@ class ImportService:
                 })
                 continue
 
+            # Dòng đánh dấu "== Đúng" / "== Sai" đứng riêng: gán cho ý a) b) c) d)
+            # LIỀN TRƯỚC (định dạng ngân hàng câu hỏi phổ biến hiện nay).
+            m_mark = re.match(r'^==\s*(Đúng|Sai|Đ|S|d|s|True|False)\s*\.?\s*$', txt, re.IGNORECASE)
+            if m_mark and current_q.get("sub_items"):
+                _w = m_mark.group(1).lower()
+                _is_true = _w in ("đúng", "d", "true")
+                _letter, _sub_txt, _old_flag = current_q["sub_items"][-1]
+                current_q["sub_items"][-1] = (_letter, _sub_txt, _is_true)
+                continue
+
             # Check True/False sub-items a), b), c), d)
             m_tf = re_tf_item.match(txt)
             if m_tf and (current_section == "tf" or "đúng/sai" in current_q.get("question", "").lower()):
@@ -2122,6 +2206,7 @@ class ImportService:
                 sub_txt = m_tf.group(3).strip()
                 sub_txt = re.sub(r'\s*\[(Đúng|Sai|Đ|S)\]\s*$', '', sub_txt, flags=re.I)
                 sub_txt = re.sub(r'\s*-\s*(Đúng|Sai)\s*$', '', sub_txt, flags=re.I)
+                sub_txt = _tidy_math_gaps(sub_txt)
                 current_q["sub_items"].append((m_tf.group(2).lower(), sub_txt, is_marked_true))
                 continue
 
@@ -2142,8 +2227,11 @@ class ImportService:
 
             # Continuation line
             if txt:
+                # Dòng chỉ toàn dấu câu (dấu tích lũy sau khi công thức bị mất)
+                if re.fullmatch(r'[\s;:.,\-–—]+', txt):
+                    continue
                 if not current_q.get("options") and not current_q.get("sub_items"):
-                    current_q["question"] += " " + txt
+                    current_q["question"] += " " + _tidy_math_gaps(txt)
 
         finish_current_q()
         return questions
@@ -2664,6 +2752,39 @@ class ImportService:
                 results.append(val)
         return results
 
+    def import_with_ai(self, text_or_path: str, ai_service=None, progress_cb=None) -> List[Dict]:
+        """Import questions with AI support when ready, falling back gracefully to structured smart parser."""
+        if os.path.exists(text_or_path):
+            file_ext = Path(text_or_path).suffix.lower()
+            if file_ext == '.docx':
+                return self.import_from_docx(text_or_path, ai_service=ai_service)
+            return self.import_from_file(text_or_path, ai_service=ai_service)
+        
+        # Text input
+        if ai_service and getattr(ai_service, 'is_ready', False):
+            try:
+                prompt = (
+                    "Hãy phân tích văn bản câu hỏi sau thành JSON danh sách câu hỏi giáo dục EduPlay.\n"
+                    "Cấu trúc mỗi câu: type ('multiple_choice', 'true_false', 'short_answer'), question, difficulty, options, answers, explanation.\n"
+                    "Chỉ trả về JSON thuần túy trong dấu ngoặc vuông [...]:\n\n" + text_or_path[:6000]
+                )
+                resp = ai_service.chat_with_ai(prompt)
+                if resp:
+                    import json
+                    m_json = re.search(r'\[.*\]', resp, re.DOTALL)
+                    if m_json:
+                        parsed = json.loads(m_json.group(0))
+                        results = []
+                        for q in parsed:
+                            val = self._validate_imported_question(q)
+                            if val:
+                                results.append(val)
+                        if results:
+                            return results
+            except Exception:
+                pass
+
+        return self._parse_questions_from_text(text_or_path)
 
     def _parse_questions_from_text(self, text: str) -> List[Dict]:
         """Parse questions from plain text"""
@@ -2690,7 +2811,170 @@ class ImportService:
         
         return questions
 
+    def _parse_custom_marker_blocks(self, text: str) -> List[Dict]:
+        """Parse questions using custom markers:
+        * starts a question
+        Options are lines that look like A., a), 1), a., 1) ...
+        Correct options are prefixed with '=='
+        Explanation starts with '/' and continues until next '*'
+        Supports multiple_choice, true_false, fill_blank, matching (left - right)
+        """
+        lines = [l.rstrip() for l in text.splitlines()]
+        blocks: List[List[str]] = []
+        current: Optional[List[str]] = None
+        for ln in lines:
+            stripped = ln.strip()
+            if stripped.startswith('*'):
+                if current:
+                    blocks.append(current)
+                current = [stripped[1:].strip()]
+                continue
+            if current is None:
+                continue
+            current.append(ln)
+        if current:
+            blocks.append(current)
+        results: List[Dict] = []
+        for blk in blocks:
+            if not blk:
+                continue
+            question_text_parts: List[str] = []
+            options: List[Dict] = []
+            pairs: List[Dict] = []
+            explanation_parts: List[str] = []
+            in_explain = False
+            seen_option = False
+            for idx, raw in enumerate(blk):
+                raw_stripped = str(raw).strip()
+                if in_explain and re.match(r'^[A-D]\.\s+.+', raw_stripped):
+                    break
+                if raw_stripped.startswith('/'):
+                    in_explain = True
+                    explanation_parts.append(raw_stripped[1:].strip())
+                    continue
+                if in_explain:
+                    explanation_parts.append(raw_stripped)
+                    continue
+                # Matching pair: left - right
+                m_pair = re.match(r'^\s*(==)?\s*(.+?)\s*[-–>→]\s*(.+)\s*$', raw_stripped)
+                if m_pair and not seen_option:
+                    pairs.append({"left": m_pair.group(2).strip(), "right": m_pair.group(3).strip()})
+                    continue
+                # Option markers
+                m_opt = re.match(r'^\s*(==)?\s*([A-Da-d]|\d{1,2})[\.\)]\s*(.+)\s*$', raw_stripped)
+                if m_opt:
+                    seen_option = True
+                    is_correct = bool(m_opt.group(1))
+                    opt_text = m_opt.group(3).strip()
+                    options.append({"text": opt_text, "correct": is_correct})
+                    continue
+                # Continuation lines
+                if seen_option and raw_stripped:
+                    try:
+                        options[-1]["text"] = f"{options[-1]['text']} {raw_stripped}".strip()
+                    except Exception:
+                        pass
+                    continue
+                
+                # Ignore answer lines for fill_blank (starting with == but not option/pair)
+                if raw_stripped.startswith('==') and idx > 0:
+                    continue
 
+                # Question text parts
+                if raw_stripped:
+                    question_text_parts.append(raw_stripped)
+            q_text = ' '.join([p for p in question_text_parts if p]).strip()
+            expl = ' '.join([p for p in explanation_parts if p]).strip()
+            if pairs and not options:
+                results.append({
+                    "type": "matching",
+                    "question": q_text or I18n.t("import.default.matching_question"),
+                    "pairs": pairs,
+                    "explanation": expl
+                })
+                continue
+            if not options:
+                # Fill blank: use any line prefixed with '==' as answer otherwise leave empty
+                answer_lines = [re.sub(r'^\s*==\s*', '', l).strip() for l in blk if str(l).strip().startswith('==')]
+                results.append({
+                    "type": "fill_blank",
+                    "question": q_text or I18n.t("import.default.fill_blank_question"),
+                    "answers": answer_lines if answer_lines else [],
+                    "case_sensitive": False,
+                    "explanation": expl
+                })
+                continue
+            # Determine type true/false if 2 options and match
+            texts_lower = [str(o.get('text','')).strip().lower() for o in options]
+            if len(options) == 2 and set(texts_lower) <= {"true","false","đúng","sai"}:
+                correct_bool = options[0].get('correct', False)
+                # if no marker, default first to True
+                if not any(o.get('correct') for o in options):
+                    correct_bool = texts_lower[0] in {"true","đúng"}
+                results.append({
+                    "type": "true_false",
+                    "question": q_text,
+                    "correct_answer": True if correct_bool else False,
+                    "explanation": expl
+                })
+                continue
+            # Multiple choice: build A-D options text list and correct letter
+            texts = [o['text'] for o in options]
+            letters = ['A','B','C','D']
+            correct_letter = None
+            for idx, o in enumerate(options):
+                if o.get('correct'):
+                    try:
+                        correct_letter = letters[idx]
+                    except Exception:
+                        correct_letter = None
+                    break
+            results.append({
+                "type": "multiple_choice",
+                "question": q_text,
+                "options": [f"{letters[i] if i < len(letters) else str(i+1)}. {texts[i]}" for i in range(len(texts))],
+                "correct_answer": correct_letter or 'A',
+                "explanation": expl
+            })
+        return results
+    
+    def _extract_question_from_match(self, match) -> Optional[Dict]:
+        """Extract question data from regex match"""
+        groups = match.groups()
+        
+        if len(groups) < 2:
+            return None
+        
+        question_data = {
+            "question": groups[1].strip(),
+            "options": [],
+            "correct_answer": "",
+            "explanation": "",
+            "type": "multiple_choice"
+        }
+        
+        # Extract options (A, B, C, D)
+        if len(groups) >= 6:
+            for i in range(2, 6):
+                if i < len(groups) and groups[i]:
+                    option_text = groups[i].strip()
+                    if option_text and not option_text.startswith('Answer:'):
+                        question_data["options"].append(option_text)
+        
+        # Extract answer
+        if len(groups) >= 7 and groups[6]:
+            answer_text = groups[6].strip().upper()
+            if len(answer_text) == 1 and answer_text in 'ABCD':
+                question_data["correct_answer"] = answer_text
+        
+        # Extract explanation
+        if len(groups) >= 8 and groups[7]:
+            explanation = groups[7].strip()
+            if explanation and not explanation.startswith('['):
+                question_data["explanation"] = explanation
+        
+        return question_data
+    
     def _validate_imported_question(self, question_data: Dict) -> Optional[Dict]:
         """Validate and fix imported question data"""
         if not question_data.get("question"):
@@ -2754,7 +3038,7 @@ class ImportService:
                     question_data["correct_answer"] = int(clean_ca)
             # If it's already an int (like 0), leave it alone
 
-
+                
         elif qt == "true_false":
             # Grouped true/false: keep every a) b) c) d) statement + answer.
             raw_stmts = question_data.get("statements")
@@ -3226,7 +3510,75 @@ class ImportService:
         except Exception as e:
             raise RuntimeError(I18n.t("import.error.doc_template_failed", error=str(e)))
 
+    def split_into_chapters(self, file_path: str):
+        """Tách tài liệu thành các chương/bài tự động (hiểu sâu) - dùng cho AI tạo theo chương"""
+        file_path = self._resolve_user_file(file_path)
+        text = ""
+        try:
+            ext = Path(file_path).suffix.lower()
+            if ext == ".txt":
+                text = Path(file_path).read_text(encoding="utf-8", errors="ignore")
+            elif ext == ".pdf" and PDF_AVAILABLE:
+                doc = _lazy_fitz().open(file_path)
+                parts = []
+                for i in range(min(10, doc.page_count)):
+                    parts.append(doc.load_page(i).get_text("text"))
+                text = "\n".join(parts)
+            elif ext in [".docx", ".doc"] and DOCX_AVAILABLE:
+                doc = _lazy_docx_document()(file_path)
+                text = "\n".join([p.text for p in doc.paragraphs if p.text.strip()])
+            else:
+                text = Path(file_path).read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            text = ""
+        if not text.strip():
+            return []
+        import re
+        pattern = r'(?=^(?:Chương|Bài|Unit|Chapter|CHƯƠNG|BÀI)\s+[0-9IVXLC]+\b.*$)'
+        parts = re.split(pattern, text, flags=re.MULTILINE | re.IGNORECASE)
+        parts = [p.strip() for p in parts if p.strip()]
+        chapters = []
+        for idx, part in enumerate(parts, 1):
+            first_line = part.splitlines()[0].strip()[:80] if part.splitlines() else f"Chương {idx}"
+            title = first_line if re.match(r'^(?:Chương|Bài|Unit|Chapter)', first_line, re.IGNORECASE) else f"Phần {idx}: {first_line[:40]}"
+            chapters.append({"index": idx, "title": title, "content": part[:3000], "char_count": len(part)})
+        return chapters
 
+    def enhanced_dedup_check(self, new_question, existing):
+        """Kiểm tra trùng nâng cao: so sánh cả đáp án và ngữ nghĩa (dùng cho AI hiểu sâu)"""
+        try:
+            from eduplay.core.project_manager import ProjectManager
+            pm = ProjectManager()
+            base_dup = pm._is_duplicate_question(new_question, existing)
+            if base_dup:
+                return True
+            import re, unicodedata
+            def _norm(s):
+                s = str(s or "").lower()
+                s = unicodedata.normalize("NFD", s)
+                s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+                s = re.sub(r'[^a-z0-9\s]', ' ', s)
+                s = re.sub(r'\s+', ' ', s).strip()
+                return s
+            new_opts = new_question.get("options") or []
+            new_q = _norm(new_question.get("question") or "")
+            for ex in existing:
+                ex_q = _norm(ex.get("question") or "")
+                if new_q and ex_q:
+                    set_new = set(new_q.split())
+                    set_ex = set(ex_q.split())
+                    if set_new and set_ex:
+                        jacc = len(set_new & set_ex) / len(set_new | set_ex)
+                        if jacc > 0.85:
+                            ex_opts = ex.get("options") or []
+                            if new_opts and ex_opts:
+                                norm_new_opts = set(_norm(o) for o in new_opts if o)
+                                norm_ex_opts = set(_norm(o) for o in ex_opts if o)
+                                if len(norm_new_opts & norm_ex_opts) / max(len(norm_new_opts), 1) > 0.8:
+                                    return True
+            return False
+        except Exception:
+            return False
 """
 Nguyen-Thanh-Tan ¬_¬
 """
