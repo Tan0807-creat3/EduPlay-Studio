@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                QDialog, QTextEdit, QTabWidget, QLineEdit, 
                                QComboBox, QSpinBox, QMessageBox, QSystemTrayIcon, QSizePolicy,
                                QApplication)
-from PySide6.QtCore import Qt, Signal, QSize, QPropertyAnimation, QEasingCurve, QEvent, QPoint, QSequentialAnimationGroup, QParallelAnimationGroup, QObject, QThread, QRect, QVariantAnimation, QTimer, QProcess
+from PySide6.QtCore import Qt, Signal, QSize, QPropertyAnimation, QEasingCurve, QEvent, QPoint, QSequentialAnimationGroup, QParallelAnimationGroup, QObject, QThread, QPauseAnimation, QRect, QVariantAnimation, QTimer, QProcess
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QGraphicsBlurEffect, QGraphicsEffect, QGraphicsDropShadowEffect
 from PySide6.QtGui import QFont, QIcon, QMovie, QFontMetrics, QPixmap, QPainter, QImage, QFontDatabase, QPainterPath, QLinearGradient, QColor, QPen, QCursor, QShortcut, QKeySequence
 import os
@@ -29,6 +29,7 @@ from eduplay.ui.widgets.command_palette_dialog import CommandPaletteDialog
 from eduplay.ui.widgets.settings_dialog import SettingsDialog
 from eduplay.ui.widgets.left_nav_drawer import LeftNavDrawer, LeftEdgeHotZone
 from eduplay.ui.icon_factory import build_standard_ui_icon, build_app_action_icon, build_emoji_icon
+from eduplay.ui.motion import motion_enabled as _motion_enabled
 from eduplay.ui.motion import ms as _motion_ms
 from eduplay.ui.motion import fade_overlay as _motion_fade_overlay
 
@@ -117,7 +118,7 @@ class _BackgroundWorker(QObject):
 
     def run(self):
         try:
-            pass
+            print("[Export] Background worker started")
         except Exception:
             pass
         _run_log(f"worker started: {self._label}")
@@ -134,7 +135,7 @@ class _BackgroundWorker(QObject):
             except Exception:
                 pass
         try:
-            pass
+            print("[Export] Background worker finished, error:", error)
         except Exception:
             pass
         _run_log(f"worker finished: {self._label} error={error!r}")
@@ -287,6 +288,7 @@ _SCREEN_GUIDE_SPECS = {
         ("back_btn", "onboarding.editor.header.back"),
         ("save_btn", "onboarding.editor.header.save"),
         ("preview_btn", "onboarding.editor.header.preview"),
+        ("export_exam_btn", "onboarding.editor.header.export_exam"),
         ("export_web_btn", "onboarding.editor.header.export_web"),
         ("export_html_btn", "onboarding.editor.header.export_html"),
         ("left_panel.add_btn", "onboarding.editor.questions.add"),
@@ -298,6 +300,7 @@ _SCREEN_GUIDE_SPECS = {
         ("back_btn", "onboarding.editor.header.back"),
         ("save_btn", "onboarding.editor.header.save"),
         ("preview_btn", "onboarding.editor.header.preview"),
+        ("export_exam_btn", "onboarding.editor.header.export_exam"),
         ("export_web_btn", "onboarding.editor.header.export_web"),
         ("export_html_btn", "onboarding.editor.header.export_html"),
         ("left_panel.add_btn", "onboarding.editor.questions.add"),
@@ -309,6 +312,7 @@ _SCREEN_GUIDE_SPECS = {
         ("back_btn", "onboarding.editor.header.back"),
         ("save_btn", "onboarding.editor.header.save"),
         ("preview_btn", "onboarding.editor.header.preview"),
+        ("export_exam_btn", "onboarding.editor.header.export_exam"),
         ("export_web_btn", "onboarding.editor.header.export_web"),
         ("export_html_btn", "onboarding.editor.header.export_html"),
         ("left_panel.add_btn", "onboarding.editor.questions.add"),
@@ -465,9 +469,11 @@ class MainWindow(QMainWindow):
                     hide_keywords = ["tool_error", "missing", "thiếu", "không tìm thấy", "đã nhận diện", "invalid", "failed to", "args must be", "tool:", "command:"]
                     low_msg = s_msg.lower()
                     if s_sender == "system" and any(kw in low_msg for kw in hide_keywords):
+                        print(f"[HIDDEN SYSTEM] {s_msg[:120]}")
                         return None
                     # Ẩn cả tin System chứa lệnh JSON
                     if s_sender == "system" and ("{" in s_msg and "}" in s_msg) and any(kw in low_msg for kw in ["question_id", "question_number", "search_image", "delete_question"]):
+                        print(f"[HIDDEN SYSTEM COMMAND] {s_msg[:80]}")
                         return None
                 except Exception:
                     pass
@@ -1160,6 +1166,10 @@ class MainWindow(QMainWindow):
             screen.publish_requested.connect(self.handle_publish_web)
         except Exception:
             pass
+        try:
+            screen.exam_export_requested.connect(self.handle_exam_export)
+        except Exception:
+            pass
         # NOTE: editors already apply their theme inside setup_ui() during
         # construction, so no second apply_theme() pass is needed here.
         # Font noi dung cau hoi (Cai dat phong chu) - man soan duoc tao muon
@@ -1459,7 +1469,7 @@ class MainWindow(QMainWindow):
             return True
         except Exception as exc:
             try:
-                pass
+                print(f"[AI-ACTION] gui that bai: {exc}")
             except Exception:
                 pass
             return False
@@ -2066,7 +2076,7 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
 
-
+    
     def show_screen(self, screen_name: str):
         """Show a specific screen"""
         # Editor screens are built on first use - build before switching so
@@ -2418,10 +2428,13 @@ class MainWindow(QMainWindow):
                     if svc is None:
                         from eduplay.core.import_service import ImportService
                         svc = ImportService()
+                    print(f"[IMPORT-TO-NEW] importing {pending}")
                     questions = svc.import_from_file(pending, ai_service=getattr(self, 'ai_service', None)) or []
+                    print(f"[IMPORT-TO-NEW] parsed {len(questions)} questions")
                 except Exception as e:
                     questions = []
                     import_error = str(e)[:150]
+                    print(f"[IMPORT-TO-NEW] failed: {import_error}")
                 try:
                     game_type = str((created or {}).get("game_type") or "").strip().lower()
                 except Exception:
@@ -2686,7 +2699,7 @@ class MainWindow(QMainWindow):
                 self._hide_loading()
             except Exception:
                 pass
-
+    
 
     def _maybe_show_feedback_survey(self):
         """Show the feedback survey popup unless the user already completed it."""
@@ -4092,7 +4105,7 @@ QLabel {
                         return
                     _requests.get(str(root).rstrip("/") + "/health", timeout=(5, 20))
                     try:
-                        pass
+                        print(f"[AI] warm-up ping OK {reason}")
                     except Exception:
                         pass
                 except Exception:
@@ -4427,9 +4440,10 @@ QLabel {
                     pass
                 if cb_error is not None:
                     try:
+                        print("[Export] on_finished crashed:", cb_error)
                         try:
                             if cb_tb:
-                                pass
+                                print(cb_tb)
                         except Exception:
                             pass
                     except Exception:
@@ -4646,6 +4660,59 @@ QLabel {
             pm = QPixmap()
             return pm
 
+    def _create_gradient_char_pixmap(self, ch: str, theme: str = "dark") -> QPixmap:
+        try:
+            font_path = str(materialize_asset_file("eduplay/resources/fonts/FC-Ethnocentric-Rg.otf"))
+            family = None
+            if os.path.exists(font_path):
+                fid = QFontDatabase.addApplicationFont(font_path)
+                fams = QFontDatabase.applicationFontFamilies(fid)
+                if fams:
+                    family = fams[0]
+            f = QFont(family or "Arial")
+            f.setPointSize(54)
+            f.setBold(True)
+            try:
+                f.setLetterSpacing(QFont.AbsoluteSpacing, -1.6)
+            except Exception:
+                pass
+            fm = QFontMetrics(f)
+            # Keep enough horizontal padding for thick outline to avoid clipping first/last glyph.
+            margin_x = 12
+            margin_y = 10
+            adv = max(1, fm.horizontalAdvance(ch))
+            h = fm.height()
+            w = adv + margin_x * 2
+            img = QImage(w, h + margin_y * 2, QImage.Format.Format_ARGB32)
+            img.fill(0)
+            p = QPainter(img)
+            p.setRenderHint(QPainter.Antialiasing, True)
+            p.setRenderHint(QPainter.TextAntialiasing, True)
+            path = QPainterPath()
+            baseline = margin_y + fm.ascent()
+            path.addText(margin_x, baseline, f, ch)
+            outline = QPen(QColor(255, 255, 255, 230))
+            outline.setWidth(8)
+            outline.setJoinStyle(Qt.MiterJoin)
+            p.setPen(outline)
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(path)
+            grad = QLinearGradient(0, margin_y, w, h + margin_y)
+            if theme == "dark":
+                grad.setColorAt(0.0, QColor("#FFD166"))
+                grad.setColorAt(0.4, QColor("#FF5EA3"))
+                grad.setColorAt(1.0, QColor("#7C83FF"))
+            else:
+                grad.setColorAt(0.0, QColor("#F59E0B"))
+                grad.setColorAt(0.5, QColor("#EF4444"))
+                grad.setColorAt(1.0, QColor("#8B5CF6"))
+            p.setPen(Qt.NoPen)
+            p.setBrush(grad)
+            p.drawPath(path)
+            p.end()
+            return QPixmap.fromImage(self._trim_transparent_image(img))
+        except Exception:
+            return QPixmap()
 
     def _trim_transparent_image(self, image: QImage) -> QImage:
         try:
@@ -5109,6 +5176,56 @@ QLabel {
         except Exception:
             pass
 
+    def _show_whats_new_rc2(self, done_cb=None):
+        try:
+            if not self.settings_manager:
+                if done_cb:
+                    done_cb()
+                return
+        except Exception:
+            if done_cb:
+                done_cb()
+            return
+        try:
+            lang = getattr(self, "_pending_whats_new_lang", None) or self.settings_manager.get_language() or "en"
+        except Exception:
+            lang = "en"
+        try:
+            from eduplay.ui.widgets.whats_new_dialog import WhatsNewDialog
+        except Exception:
+            if done_cb:
+                done_cb()
+            return
+        dlg = WhatsNewDialog(self, lang=lang)
+
+        def _closed(_dont_show: bool):
+            try:
+                if self.settings_manager:
+                    self.settings_manager.set("whats_new.rc2.dismissed", True)
+            except Exception:
+                pass
+            try:
+                if done_cb:
+                    done_cb()
+            except Exception:
+                pass
+
+        try:
+            dlg.closed.connect(_closed)
+        except Exception:
+            pass
+        try:
+            dlg.exec()
+        except Exception:
+            try:
+                dlg.show()
+            except Exception:
+                pass
+            try:
+                if done_cb:
+                    done_cb()
+            except Exception:
+                pass
 
     def _maybe_show_onboarding(self):
         try:
@@ -5432,7 +5549,13 @@ QLabel {
                 if bool(sm.get("onboarding.dismissed", False)):
                     return
                 if bool(sm.get("guides.%s.seen" % name, False)):
-                    return
+                    # Guide v2 (thêm nút Xuất đề thi): hiện lại đúng 1 lần
+                    # cho người dùng đã xem hướng dẫn bản cũ.
+                    try:
+                        if int(sm.get("guides.%s.version" % name, 1) or 1) >= 2:
+                            return
+                    except Exception:
+                        return
             except Exception:
                 return
             # Never fight the startup intro or the home onboarding.
@@ -5466,6 +5589,10 @@ QLabel {
             overlay = CoachMarksOverlay(self, marks, lang=lang, group_size=1)
 
             def _done(_dont_show):
+                try:
+                    sm.set("guides.%s.version" % name, 2)
+                except Exception:
+                    pass
                 try:
                     if sm is not None:
                         sm.set("guides.%s.seen" % name, True)
@@ -6196,7 +6323,7 @@ QLabel {
                     try:
                         self.memory_manager.end_session()
                     except Exception as _e_mem:
-                        pass
+                        print(f"[MEMORY] end_session on new_chat failed {_e_mem}")
             except Exception:
                 pass
             # 2) Xoá hội thoại trên UI + thông báo đã lưu bộ nhớ.
@@ -6267,7 +6394,7 @@ QLabel {
             except Exception:
                 pass
             try:
-                pass
+                print(f"[AI-STEP] received_message lang={language} attachments_hint={('[ATTACHMENTS]' in raw_msg)}")
             except Exception:
                 pass
 
@@ -6533,6 +6660,7 @@ QLabel {
                         try:
                             self.project_manager.current_project = _p_sync
                             _mgr_proj_tmp = _p_sync
+                            print(f"[AI-SYNC] synced manager from {_nm_sync}: {sync_id} len {sync_len} (was {mgr_id} len {mgr_len})")
                         except Exception:
                             pass
                         break
@@ -6541,7 +6669,7 @@ QLabel {
                         break
             except Exception as _e_sync:
                 try:
-                    pass
+                    print(f"[AI-SYNC] sync failed {_e_sync}")
                 except Exception:
                     pass
 
@@ -6692,7 +6820,7 @@ QLabel {
                                         _ok_direct += 1
                                 except Exception as _e_del:
                                     try:
-                                        pass
+                                        print(f"[AI-DIRECT] manager delete failed {_qid2}: {_e_del}")
                                     except Exception:
                                         pass
                                 if not _deleted_via_manager:
@@ -6730,6 +6858,7 @@ QLabel {
                                                 # refresh editor's left panel
                                                 try:
                                                     _p_del_id = str(_p_del.get("id") or "").strip()
+                                                    print(f"[AI-DIRECT] fallback delete {_qid2} from {_nm_fb_del} id={_p_del_id} -> ok")
                                                 except Exception:
                                                     pass
                                                 _ok_direct += 1
@@ -6744,7 +6873,7 @@ QLabel {
                                             pass
                                     except Exception as _e_fb:
                                         try:
-                                            pass
+                                            print(f"[AI-DIRECT] fallback delete failed {_e_del}: {_e_fb}")
                                         except Exception:
                                             pass
                             if _ok_direct:
@@ -6765,7 +6894,7 @@ QLabel {
                                 return
                             else:
                                 try:
-                                    pass
+                                    print(f"[AI-DIRECT] _ids_direct={_ids_direct} but _ok_direct=0, proj id={_proj_direct_id} total={_total_direct}")
                                 except Exception:
                                     pass
                                 # HARD FALLBACK: directly delete last QListWidgetItem if still not ok and message is "cuối"
@@ -6855,11 +6984,11 @@ QLabel {
                                                     return
                                     except Exception as _e_hard:
                                         try:
-                                            pass
+                                            print(f"[AI-DIRECT] hard fallback failed {_e_hard}")
                                         except Exception:
                                             pass
             except Exception as _e0:
-                pass
+                print(f"[AI] direct delete pre-AI failed {_e0}")
 
             # === DIRECT IMAGE HANDLER (bypass AI) - thêm hình ảnh cho câu X ===
             try:
@@ -6935,6 +7064,7 @@ QLabel {
                                                     pass
                                         except Exception:
                                             pass
+                                        print(f"[AI-DIRECT-IMAGE] auto-assigned missing id for Q{_qnum_img}: {_qid_img}")
                                     except Exception:
                                         _qid_img = ""
                                 _qtext_img = str(_target_q.get("question") or "").strip()
@@ -7032,6 +7162,7 @@ QLabel {
                                         try:
                                             import json as _json_img
                                             _args_img = _json_img.dumps({"question_id": _qid_img, "query": _query_img, "question_number": _qnum_img}, ensure_ascii=False)
+                                            print(f"[AI-DIRECT-IMAGE] auto query for Q{_qnum_img}: {_query_img} id={_qid_img}")
                                             res_img = self._execute_ai_tool("SEARCH_IMAGE", _args_img)
                                             if res_img and res_img.get("ok"):
                                                 try:
@@ -7048,12 +7179,12 @@ QLabel {
                                             return
                                         except Exception as _e_img_exec:
                                             try:
-                                                pass
+                                                print(f"[AI-DIRECT-IMAGE] exec failed {_e_img_exec}")
                                             except Exception:
                                                 pass
             except Exception as _e_img_direct:
                 try:
-                    pass
+                    print(f"[AI] direct image handler failed {_e_img_direct}")
                 except Exception:
                     pass
 
@@ -7428,7 +7559,7 @@ QLabel {
                     from pathlib import Path
                     import re
                     try:
-                        pass
+                        print(f"[AI-STEP] ingest_attachments count={len(att_list)}")
                     except Exception:
                         pass
 
@@ -7702,7 +7833,7 @@ QLabel {
                         if not p.exists() or not p.is_file():
                             continue
                         try:
-                            pass
+                            print(f"[AI-STEP] extract_attachment file={p.name}")
                         except Exception:
                             pass
                         try:
@@ -7738,7 +7869,7 @@ QLabel {
                         content = ""
                         if is_pdf:
                             try:
-                                pass
+                                print(f"[AI-STEP] extract_pdf file={p.name}")
                             except Exception:
                                 pass
                             try:
@@ -7755,7 +7886,7 @@ QLabel {
                                 content = ""
                         elif is_docx:
                             try:
-                                pass
+                                print(f"[AI-STEP] extract_docx file={p.name}")
                             except Exception:
                                 pass
                             try:
@@ -7766,7 +7897,7 @@ QLabel {
                                 content = ""
                         elif is_doc:
                             try:
-                                pass
+                                print(f"[AI-STEP] extract_doc file={p.name}")
                             except Exception:
                                 pass
                             content = _read_doc_via_com(p)
@@ -7893,7 +8024,7 @@ QLabel {
                 def _progress(step: str):
                     try:
                         try:
-                            pass
+                            print(f"[AI-STEP] {str(step)}")
                         except Exception:
                             pass
                         from PySide6.QtCore import QTimer
@@ -7919,7 +8050,7 @@ QLabel {
                 def _task():
                     try:
                         try:
-                            pass
+                            print("[AI-STEP] call_ai")
                         except Exception:
                             pass
                         suffix = ""
@@ -8805,6 +8936,7 @@ QLabel {
                                                 r2 = str(result2 or "")
                                             except Exception:
                                                 r2 = ""
+                                            print(f"[AI-DEBUG] follow_up_done error={error2} len={len(r2)} preview={r2[:160]!r}")
                                     except Exception:
                                         pass
                                     if error2:
@@ -9043,6 +9175,7 @@ QLabel {
                                 try:
                                     if debug_ai:
                                         mnames = [str(c or "") for c, _a in (matches or [])][:8]
+                                        print(f"[AI-DEBUG] handle_text len={len(str(cur_text or ''))} matches={len(matches or [])} retry={int(state.get('tool_retry', 0) or 0)} cmds={mnames} display_len={len(str(display_text or ''))}")
                                 except Exception:
                                     pass
                                 try:
@@ -9255,7 +9388,7 @@ QLabel {
                                     if intent.get("wants_action") and _looks_like_clarification(cur_text):
                                         try:
                                             if debug_ai:
-                                                pass
+                                                print("[AI-DEBUG] branch=clarification")
                                         except Exception:
                                             pass
                                         self.chat_widget.set_ai_response(str(cur_text or "").strip())
@@ -9266,7 +9399,7 @@ QLabel {
                                         state["tool_retry"] = int(state.get("tool_retry", 0) or 0) + 1
                                         try:
                                             if debug_ai:
-                                                pass
+                                                print(f"[AI-DEBUG] branch=force_tools retry={int(state.get('tool_retry', 0) or 0)}")
                                         except Exception:
                                             pass
                                         lang_rule = "TIẾNG VIỆT" if language == "vi" else "ENGLISH"
@@ -9770,7 +9903,7 @@ QLabel {
                                 if ok_all:
                                     try:
                                         if debug_ai:
-                                            pass
+                                            print("[AI-DEBUG] branch=tools_ok_all")
                                     except Exception:
                                         pass
                                     display = str(display_text or "").strip()
@@ -9795,7 +9928,7 @@ QLabel {
                                 if bad:
                                     try:
                                         if debug_ai:
-                                            pass
+                                            print(f"[AI-DEBUG] branch=tools_failed bad={bad}")
                                     except Exception:
                                         pass
                                     try:
@@ -12248,6 +12381,7 @@ QLabel {
                                                         pass
                                             except Exception:
                                                 pass
+                                            print(f"[AI-TOOL] auto-assigned missing id for Q{n+1}: {qid}")
                                         except Exception:
                                             pass
                         except Exception:
@@ -12316,6 +12450,7 @@ QLabel {
                                                                 self.project_manager.save_project(_proj_q)
                                                             except: pass
                                                     except: pass
+                                                    print(f"[AI-TOOL] auto-assigned missing id for Q{int(h)}: {qid}")
                                                 except: pass
                                             if qid: break
                         except: pass
@@ -12348,6 +12483,7 @@ QLabel {
                                                             self.project_manager.save_project(_p_last)
                                                         except: pass
                                                     except: pass
+                                                    print(f"[AI-TOOL] auto-assigned missing id for last Q: {_qid_last}")
                                                 except: pass
                                             if _qid_last:
                                                 qid = _qid_last
@@ -12684,6 +12820,7 @@ QLabel {
                                             url = str(ii[0].get("thumburl") or ii[0].get("url") or "").strip()
                                             if url:
                                                 if q_try != query:
+                                                    print(f"[AI-TOOL] Wikimedia fallback query '{q_try}' succeeded (orig '{query}') -> {url[:80]}")
                                                     query = q_try  # update query for log
                                                 break
                                 except Exception:
@@ -13752,7 +13889,7 @@ QLabel {
                             except Exception:
                                 continue
                     except Exception as e:
-                        pass
+                        print(f"[AUTO_CREATE] AI gen failed {e}")
                     finally:
                         try:
                             self.chat_widget.hide_working()
@@ -14269,7 +14406,7 @@ QLabel {
 
         except Exception as e:
             try:
-                pass
+                print(f"[AI-TOOL-ERROR] {str(e)}")
             except Exception:
                 pass
             try:
@@ -14473,7 +14610,7 @@ QLabel {
         except Exception as e:
             self.chat_widget.set_ai_response(str(e))
 
-
+    
     def closeEvent(self, event):
         try:
             from PySide6.QtGui import QPixmap
@@ -15141,13 +15278,13 @@ QLabel {
                 result = {"export_type": export_type, "success": False, "extra": {}}
                 try:
                     try:
-                        pass
+                        print(f"[Export] Begin export: type={export_type}")
                     except Exception:
                         pass
                     if export_type == 'html':
                         name = chosen_name or current_project.get('name', 'EduPlay_Game')
                         try:
-                            pass
+                            print(f"[Export] Output dir: {export_dir}, name: {name}")
                         except Exception:
                             pass
                         success = export_service.export_to_html(current_project, export_dir, bundle_resources=True, single_file=True, output_filename=name)
@@ -15161,7 +15298,7 @@ QLabel {
                         success = export_service.export_to_exe(current_project, export_dir)
                         result["success"] = bool(success)
                     try:
-                        pass
+                        print(f"[Export] Result success={result['success']}")
                     except Exception:
                         pass
                     return result
@@ -15172,7 +15309,7 @@ QLabel {
             def _done(result, error):
                 try:
                     try:
-                        pass
+                        print("[Export] Done callback invoked. Error:", error, "Result:", result)
                     except Exception:
                         pass
                     if error:
@@ -15307,7 +15444,7 @@ QLabel {
                     except Exception:
                         pass
                     try:
-                        pass
+                        print(f"Export error: {e}")
                     except Exception:
                         pass
 
@@ -15332,8 +15469,9 @@ QLabel {
             if getattr(self, "memory_manager", None):
                 try:
                     profile = self.memory_manager.end_session()
+                    print(f"[MEMORY] Session ended, profile: {str(profile or '')[:100]}")
                 except Exception as _e_mem:
-                    pass
+                    print(f"[MEMORY] end_session on close failed {_e_mem}")
         except Exception:
             pass
         def _stop_bg_threads():
@@ -15679,6 +15817,150 @@ QLabel {
         except Exception:
             return False
 
+    def handle_exam_export(self):
+        """Xuất đề thi: chọn file .docx rồi sinh đề Word (đề trống + bảng đáp án)."""
+        from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QStyleFactory
+        from PySide6.QtCore import Qt, QUrl
+        from pathlib import Path
+
+        try:
+            from eduplay.core.i18n import I18n
+        except Exception:
+            I18n = None
+
+        def _txt(key, fallback, **kw):
+            try:
+                val = I18n.t(key, 'vi', **kw) if I18n else fallback
+                if val and str(val).strip() and str(val) != str(key):
+                    return str(val)
+            except Exception:
+                pass
+            try:
+                if kw:
+                    return str(fallback).format(**kw)
+            except Exception:
+                pass
+            return fallback
+
+        # Get the project from the ACTIVE editor screen (quiz/fishing share one class)
+        try:
+            current_widget = self.stacked_widget.currentWidget()
+        except Exception:
+            current_widget = None
+        project = None
+        if current_widget is not None and hasattr(current_widget, "get_current_project"):
+            try:
+                project = current_widget.get_current_project()
+            except Exception:
+                project = None
+        if not project and hasattr(self, "editor_screen"):
+            try:
+                project = self.editor_screen.get_current_project()
+            except Exception:
+                project = None
+        if not project:
+            self._show_message(
+                _txt("editor.export_exam_done_title", "Xuất đề thi"),
+                _txt("editor.export_exam_no_project", "Chưa có dự án nào để xuất đề."),
+                "warning",
+            )
+            return
+
+        # Lưu thay đổi đang chờ trước khi đọc dữ liệu câu hỏi
+        try:
+            if hasattr(current_widget, "save_project") and current_widget is not None:
+                current_widget.save_project(silent=True)
+            elif hasattr(self, "editor_screen"):
+                self.editor_screen.save_project(silent=True)
+        except Exception:
+            pass
+
+        # Save dialog (same styling approach as handle_export to stay readable)
+        app = QApplication.instance()
+        _old_ss = app.styleSheet() if app else ""
+        _old_style = app.style().objectName() if app else ""
+        try:
+            if app:
+                app.setStyleSheet("")
+                if QStyleFactory.keys():
+                    app.setStyle(QStyleFactory.create("WindowsVista") or QStyleFactory.create("Windows"))
+        except Exception:
+            pass
+        try:
+            suggested = str((project or {}).get("name") or "De_kiem_tra").strip() or "De_kiem_tra"
+            dlg = QFileDialog(self, "Xuất đề thi - Chọn file .docx", suggested + ".docx", "Word files (*.docx);;All files (*.*)")
+            dlg.setAcceptMode(QFileDialog.AcceptSave)
+            dlg.setFileMode(QFileDialog.AnyFile)
+            dlg.setDefaultSuffix("docx")
+            try:
+                dlg.setOption(QFileDialog.DontUseNativeDialog, True)
+                dlg.setWindowModality(Qt.ApplicationModal)
+            except Exception:
+                pass
+            try:
+                import os
+                sidebar = []
+                home = os.path.expanduser("~")
+
+                def _add(path):
+                    try:
+                        if path and os.path.exists(path):
+                            sidebar.append(QUrl.fromLocalFile(path))
+                    except Exception:
+                        pass
+                _add(home)
+                for sub in ("Desktop", "Documents", "Downloads"):
+                    _add(os.path.join(home, sub))
+                for drv in ["C:\\", "D:\\", "E:\\"]:
+                    _add(drv)
+                if sidebar:
+                    dlg.setSidebarUrls(sidebar)
+            except Exception:
+                pass
+            ok = dlg.exec()
+        finally:
+            try:
+                if app:
+                    if _old_style:
+                        from PySide6.QtWidgets import QStyleFactory as _QSF
+                        try:
+                            app.setStyle(_QSF.create(_old_style) or app.style())
+                        except Exception:
+                            pass
+                    app.setStyleSheet(_old_ss or "")
+            except Exception:
+                pass
+        sel = dlg.selectedFiles() if ok else []
+        file_path = sel[0] if sel else ""
+        if not file_path:
+            return
+        if not str(file_path).lower().endswith(".docx"):
+            file_path = str(file_path) + ".docx"
+
+        try:
+            from eduplay.core.exam_export_service import ExamExportService
+            ExamExportService(project).export(str(file_path))
+        except ImportError:
+            self._show_message(
+                _txt("editor.export_exam_done_title", "Xuất đề thi"),
+                _txt("editor.export_exam_missing_lib", "Thiếu thành phần python-docx trên máy. Vui lòng cài đặt lại EduPlay Studio."),
+                "error",
+            )
+            return
+        except Exception as e:
+            self._show_message(
+                _txt("editor.export_exam_done_title", "Xuất đề thi"),
+                _txt("editor.export_exam_error", "Lỗi xuất đề thi:") + " " + str(e),
+                "error",
+            )
+            return
+
+        self._show_message(
+            _txt("editor.export_exam_done_title", "Xuất đề thi thành công"),
+            _txt("editor.export_exam_done", "Đã xuất đề thi:\n{path}", path=file_path),
+            "info",
+        )
+
     def handle_publish_web(self):
         """Xuất HTML 1-file vào vùng tạm và đăng lên Firebase + trả link hosting"""
         from PySide6.QtWidgets import QMessageBox, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton
@@ -15752,6 +16034,7 @@ QLabel {
                         total_chunks = int(total or 0)
                         percent = int((current / total_chunks) * 100) if total_chunks else 0
                         msg = f"Đang tải dữ liệu lên server: {current}/{total_chunks} phần ({percent}%)"
+                    print(f"[PUBLISH] {msg}")
                     from PySide6.QtCore import QTimer
 
                     def _apply():
@@ -15972,7 +16255,7 @@ QLabel {
                         err_text = ""
                     try:
                         if stage or err_text:
-                            pass
+                            print(f"Publish web failed - stage={stage}, details={err_text}")
                     except Exception:
                         pass
                     if I18n:
@@ -16253,3 +16536,4 @@ QLabel {
 """
 Nguyen-Thanh-Tan ¬_¬
 """
+

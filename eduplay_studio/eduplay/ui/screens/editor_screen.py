@@ -29,6 +29,7 @@ class EditorScreen(QWidget):
     back_to_home = Signal()
     export_requested = Signal(str)  # 'html' or 'native'
     publish_requested = Signal()    # publish to web
+    exam_export_requested = Signal()  # export exam docx
 
     def __init__(self, project_manager, ai_service, import_service=None, parent=None):
         super().__init__(parent)
@@ -215,8 +216,9 @@ class EditorScreen(QWidget):
                                 pass
         except Exception:
             pass
-
-
+            
+        
+        
     def setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -698,7 +700,7 @@ class EditorScreen(QWidget):
             if hasattr(self, 'zoom_combo'):
                 self.zoom_combo.setMinimumWidth(90)
             base = 42
-            for btn in [getattr(self, 'back_btn', None), getattr(self, 'save_btn', None), getattr(self, 'undo_btn', None), getattr(self, 'redo_btn', None), getattr(self, 'preview_btn', None), getattr(self, 'export_web_btn', None), getattr(self, 'export_html_btn', None)]:
+            for btn in [getattr(self, 'back_btn', None), getattr(self, 'save_btn', None), getattr(self, 'undo_btn', None), getattr(self, 'redo_btn', None), getattr(self, 'preview_btn', None), getattr(self, 'export_exam_btn', None), getattr(self, 'export_web_btn', None), getattr(self, 'export_html_btn', None)]:
                 if btn:
                     btn.setFixedHeight(base)
         except Exception:
@@ -782,7 +784,7 @@ class EditorScreen(QWidget):
             if hasattr(self, 'zoom_combo'):
                 self.zoom_combo.setMinimumWidth(90)
             base = 42
-            for btn in [getattr(self, 'back_btn', None), getattr(self, 'save_btn', None), getattr(self, 'undo_btn', None), getattr(self, 'redo_btn', None), getattr(self, 'preview_btn', None), getattr(self, 'export_web_btn', None), getattr(self, 'export_html_btn', None)]:
+            for btn in [getattr(self, 'back_btn', None), getattr(self, 'save_btn', None), getattr(self, 'undo_btn', None), getattr(self, 'redo_btn', None), getattr(self, 'preview_btn', None), getattr(self, 'export_exam_btn', None), getattr(self, 'export_web_btn', None), getattr(self, 'export_html_btn', None)]:
                 if btn:
                     btn.setFixedHeight(base)
         except Exception:
@@ -1051,6 +1053,23 @@ class EditorScreen(QWidget):
             export_web_text = I18n.t('editor.export_web', lang)
         except Exception:
             export_web_text = "Export Web"
+        try:
+            exam_text = I18n.t('editor.export_exam', lang)
+        except Exception:
+            exam_text = "Xuất đề thi"
+        self.export_exam_btn = QPushButton(self._button_text(exam_text))
+        try:
+            self.export_exam_btn.setIcon(self._header_action_icon("export"))
+            self.export_exam_btn.setIconSize(QSize(icon_px, icon_px))
+        except Exception:
+            pass
+        self.export_exam_btn.setStyleSheet("QPushButton { background-color:#059669; color:#fff; border:none; padding:8px 16px; border-radius:10px; font-weight:bold; } QPushButton:hover { background-color:#047857; color:#fff; } QPushButton:pressed { background-color:#065F46; color:#fff; }")
+        try:
+            self.export_exam_btn.setToolTip(I18n.t('editor.export_exam_tip', lang))
+        except Exception:
+            pass
+        self.export_exam_btn.clicked.connect(self.on_export_exam)
+        layout.addWidget(self.export_exam_btn)
         self.export_web_btn = QPushButton(self._button_text(export_web_text))
         try:
             self.export_web_btn.setIcon(self._header_action_icon("web"))
@@ -1525,6 +1544,7 @@ class EditorScreen(QWidget):
                 try:
                     from eduplay.core.preview_utils import inject_preview_marker, inject_preview_audio_helper
                 except (ImportError, AttributeError) as e:
+                    print(f"[Preview] Import error: {e}")
                     inject_preview_marker = None
                     inject_preview_audio_helper = None
                 if callable(inject_preview_marker):
@@ -1536,6 +1556,7 @@ class EditorScreen(QWidget):
                             encoding="utf-8",
                         )
                     except Exception as e:
+                        print(f"[Preview] Inject marker error: {e}")
                         import traceback
                         traceback.print_exc()
                 if callable(inject_preview_audio_helper):
@@ -1547,22 +1568,26 @@ class EditorScreen(QWidget):
                             encoding="utf-8",
                         )
                     except Exception as e:
+                        print(f"[Preview] Inject audio helper error: {e}")
                         import traceback
                         traceback.print_exc()
             if str(preview_mode or "").strip().lower() == "quick" and temp_out_file.exists():
                 try:
                     from eduplay.core.preview_utils import inject_quick_preview_autostart
                 except (ImportError, AttributeError) as e:
+                    print(f"[Preview] Import error: {e}")
                     inject_quick_preview_autostart = None
                 if callable(inject_quick_preview_autostart):
                     try:
                         preview_html = temp_out_file.read_text(encoding="utf-8")
                         injected_html = inject_quick_preview_autostart(preview_html)
+                        print(f"[Preview] Injected autostart script, HTML length: {len(injected_html)}")
                         temp_out_file.write_text(
                             injected_html,
                             encoding="utf-8",
                         )
                     except Exception as e:
+                        print(f"[Preview] Inject error: {e}")
                         import traceback
                         traceback.print_exc()
             if not temp_out_file.exists():
@@ -2133,7 +2158,8 @@ class EditorScreen(QWidget):
         except Exception:
             pass
 
-
+    
+        
     def on_question_selected(self, question_data):
         """Handle question selection from left panel - FIX: lấy index TRƯỚC khi resync để tránh nhảy sai (Q12->Q10 do list bị clear)"""
         if not self.current_project or not question_data:
@@ -3112,6 +3138,11 @@ class EditorScreen(QWidget):
         self._apply_pending_settings_to_project()
         self.publish_requested.emit()
 
+    def on_export_exam(self):
+        """Xuất đề thi (file Word đề trống + bảng đáp án)."""
+        self._apply_pending_settings_to_project()
+        self.exam_export_requested.emit()
+
     def on_export_html(self):
         """Handle HTML export request"""
         self._apply_pending_settings_to_project()
@@ -3128,7 +3159,7 @@ class EditorScreen(QWidget):
 
     def on_game_config_changed(self, config: dict):
         self._apply_game_config_to_project(config, persist=True)
-
+        
 
     def set_language(self, lang: str):
         from eduplay.core.i18n import I18n

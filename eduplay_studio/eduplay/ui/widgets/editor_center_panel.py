@@ -440,6 +440,10 @@ class MathInputWidget(QWidget):
     def _emit_text_changed(self):
         self.text_changed.emit(self.editor.toPlainText())
 
+    def insert_empty_formula(self):
+        """Start an equation right where the caret is (edited in place)."""
+        self.editor.setFocus()
+        self.editor.insert_formula("")
 
     def insert_structure(self, kind):
         self.editor.setFocus()
@@ -475,6 +479,8 @@ class MathInputWidget(QWidget):
     def text(self):
         return self.editor.toPlainText()
 
+    def set_placeholder(self, text):
+        self.editor.setPlaceholderText(str(text or ""))
 
     def refresh_height(self):
         self.editor.refresh_height()
@@ -678,6 +684,9 @@ class _MatchingPairRow(_BaseInlineAnswerRow):
         self.right_editor.refresh_height()
         self._apply_row_height()
 
+    def focus_left(self):
+        self.left_editor.setFocus()
+        self.left_editor.selectAll()
 
 class EditorCenterPanel(QWidget):
     """Center panel for editing questions and game configuration"""
@@ -1059,7 +1068,22 @@ class EditorCenterPanel(QWidget):
         except Exception:
             pass
 
-
+    def _minimize_widget(self, w):
+        try:
+            w.setEnabled(False)
+        except Exception:
+            pass
+        try:
+            from PySide6.QtWidgets import QSizePolicy
+            w.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        except Exception:
+            pass
+        try:
+            w.setMinimumSize(0, 0)
+            w.setMaximumSize(0, 0)
+        except Exception:
+            pass
+    
     def _restore_widget(self, w):
         try:
             w.setEnabled(True)
@@ -1720,8 +1744,9 @@ class EditorCenterPanel(QWidget):
         
         layout.addLayout(image_layout)
         self._render_images_gallery()
-
-
+        
+        
+        
         group.setLayout(layout)
         return group
 
@@ -1954,6 +1979,15 @@ class EditorCenterPanel(QWidget):
         except Exception:
             pass
         simple_layout.addWidget(note)
+        # Chuyển sang chế độ nhiều ý (a, b, c, d...) cho 1 câu Đúng/Sai
+        self.tf_use_grouped_btn = QPushButton(self._t("editor.center.tf_use_grouped", "Nhiều ý cho 1 câu (a, b, c, d…)"))
+        self.tf_use_grouped_btn.setObjectName("action-button secondary")
+        try:
+            self.tf_use_grouped_btn.setToolTip(self._t("editor.center.tf_use_grouped_tip", "Đếm điểm theo ý: mỗi ý chọn Đúng/Sai riêng, giống đề thi đúng/sai nhiều ý."))
+        except Exception:
+            pass
+        self.tf_use_grouped_btn.clicked.connect(self._use_tf_grouped)
+        simple_layout.addWidget(self.tf_use_grouped_btn)
         layout.addWidget(self.tf_simple_box)
 
         # --- Grouped true/false (several a) b) c) d) statements) ---
@@ -1980,10 +2014,21 @@ class EditorCenterPanel(QWidget):
         self.tf_group_layout.setSpacing(6)
         self.tf_group_scroll.setWidget(self.tf_group_host)
         group_layout.addWidget(self.tf_group_scroll)
+        group_btns = QHBoxLayout()
+        group_btns.setSpacing(6)
         self.tf_add_statement_btn = QPushButton(self._t("editor.center.tf_add_statement", "+ Thêm ý"))
         self.tf_add_statement_btn.setObjectName("action-button secondary")
         self.tf_add_statement_btn.clicked.connect(lambda: self._add_tf_statement_row())
-        group_layout.addWidget(self.tf_add_statement_btn)
+        group_btns.addWidget(self.tf_add_statement_btn)
+        self.tf_use_simple_btn = QPushButton(self._t("editor.center.tf_use_simple", "Về 1 câu Đúng/Sai"))
+        self.tf_use_simple_btn.setObjectName("action-button secondary")
+        try:
+            self.tf_use_simple_btn.setToolTip(self._t("editor.center.tf_use_simple_tip", "Đúng/Sai cho toàn bộ câu hỏi (không chia ý)."))
+        except Exception:
+            pass
+        self.tf_use_simple_btn.clicked.connect(self._use_tf_simple)
+        group_btns.addWidget(self.tf_use_simple_btn)
+        group_layout.addLayout(group_btns)
         self.tf_group_box.setVisible(False)
         layout.addWidget(self.tf_group_box)
 
@@ -2067,6 +2112,22 @@ class EditorCenterPanel(QWidget):
         try:
             self.tf_group_box.setVisible(False)
             self.tf_simple_box.setVisible(True)
+        except Exception:
+            pass
+
+    def _use_tf_grouped(self):
+        """Chuyển câu Đúng/Sai hiện tại sang chế độ nhiều ý (a, b, c, d…)."""
+        try:
+            if not getattr(self, "_tf_rows", []):
+                # Gốc ban đầu: dùng nội dung câu hỏi làm ý a)
+                try:
+                    base = self.question_text.toPlainText().strip()
+                except Exception:
+                    base = ""
+                self._add_tf_statement_row(str(base or ""), True)
+            self._tf_grouped = True
+            self.tf_group_box.setVisible(True)
+            self.tf_simple_box.setVisible(False)
         except Exception:
             pass
 
@@ -2757,6 +2818,7 @@ class EditorCenterPanel(QWidget):
             self.question_updated.emit(payload)
         except Exception:
             pass
+                
 
 
     def resizeEvent(self, event):
@@ -3084,8 +3146,19 @@ class EditorCenterPanel(QWidget):
                 row_widget.focus_editor()
         except Exception:
             pass
-
-
+    
+    def edit_matching_pair(self, item: QListWidgetItem):
+        """Edit a matching pair"""
+        try:
+            if not item:
+                return
+            self._focus_matching_item(item)
+            row_widget = self.matching_pairs_list.itemWidget(item)
+            if isinstance(row_widget, _MatchingPairRow):
+                row_widget.focus_left()
+        except Exception:
+            pass
+    
     def _normalize_image_input(self, src: str) -> str:
         """Normalize any image input (path, URL, raw base64, data URI with EMF/WMF) to displayable format."""
         if not src:
@@ -3523,6 +3596,7 @@ class EditorCenterPanel(QWidget):
         # Emit updated config; screen will normalize and set top-level game_type
         
         self.game_config_updated.emit(config)
+        print("Game configuration saved")
 
     def get_game_config_data(self) -> dict:
         try:
@@ -3949,7 +4023,38 @@ class EditorCenterPanel(QWidget):
                 self._restore_widget(self.preview_config_btn)
         except Exception:
             pass
+    
+    def show_game_config(self):
+        """Show game configuration editor"""
+        self.current_mode = "game_config"
+        self.stacked_widget.setCurrentIndex(1)
+        self._fade_stack_page()
 
+    @Slot()
+    def _do_hide_preview_buttons(self):
+        # Giữ lại để tương thích, nhưng không thay đổi trạng thái nút nữa
+        pass
+ 
+    def hide_preview_buttons(self):
+        """Hide preview buttons for millionaire game"""
+        try:
+            from PySide6.QtCore import Qt, QMetaObject, Slot
+            # Ensure we have a dedicated slot method name for queued invoke
+            # Invoke on UI thread by name (requires @Slot above)
+            try:
+                QMetaObject.invokeMethod(self, "_do_hide_preview_buttons", Qt.QueuedConnection)
+            except Exception:
+                try:
+                    # Fallback direct call (already on UI thread)
+                    self._do_hide_preview_buttons()
+                except Exception:
+                    pass
+        except Exception:
+            # Fallback direct minimize
+            if hasattr(self, 'preview_btn'):
+                self._minimize_widget(self.preview_btn)
+            if hasattr(self, 'preview_config_btn'):
+                self._minimize_widget(self.preview_config_btn)
 
 """
 Nguyen-Thanh-Tan ¬_¬
