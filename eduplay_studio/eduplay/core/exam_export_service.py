@@ -20,6 +20,7 @@ Quy tắc chuyển "Trả lời ngắn" thành "Tự luận": nếu danh sách �
 import base64
 import io
 import os
+import re
 from datetime import date
 
 from eduplay.core.i18n import I18n
@@ -36,6 +37,10 @@ except Exception:  # pragma: no cover
 
 
 _ESSAY_ANSWER_LENGTH_LIMIT = 100  # đáp án dài hơn 100 ký tự mới thành tự luận
+
+# Tiền tố "a) " / "b." đôi khi đã nằm sẵn trong text của ý Đúng/Sai
+# (khi import từ Word) — bỏ đi để khỏi bị lặp "c) c)" khi xuất.
+_TF_LEAD_LETTER_RE = re.compile(r"^\s*[a-hA-H][\)\.]\s*")
 _TF_RUBRIC = (
     "Thí sinh trả lời từ câu {start} đến câu {end}. Trong mỗi câu, ở từng ý "
     "a), b), c), d), thí sinh đánh dấu “Đúng” hoặc “Sai” vào ô tương ứng. "
@@ -317,6 +322,11 @@ class ExamExportService:
             else:
                 self._rich(p, line[0])
 
+    @staticmethod
+    def _strip_stmt_letter(text: str) -> str:
+        """Bỏ tiền tố "a) " nằm sẵn trong text của ý (tránh lặp "c) c)")."""
+        return _TF_LEAD_LETTER_RE.sub("", str(text or ""), count=1).strip()
+
     def _tf_question(self, doc, n, q):
         from docx.enum.table import WD_TABLE_ALIGNMENT
         from docx.shared import Cm, Pt
@@ -353,12 +363,12 @@ class ExamExportService:
         self._cell_text(hdr[0], _t("export.exam.tf_content", self.lang, "Nội dung"), bold=True, center=True)
         self._cell_text(hdr[1], _t("export.exam.tf_true", self.lang, "Đúng"), bold=True, center=True)
         self._cell_text(hdr[2], _t("export.exam.tf_false", self.lang, "Sai"), bold=True, center=True)
-        mark_true = _t("export.exam.tf_mark_true", self.lang, "== Đúng")
-        mark_false = _t("export.exam.tf_mark_false", self.lang, "== Sai")
+        mark_true = _t("export.exam.tf_mark_true", self.lang, "Đúng")
+        mark_false = _t("export.exam.tf_mark_false", self.lang, "Sai")
         for i, s in enumerate(statements):
             cells = table.rows[i + 1].cells
-            self._cell_text(cells[0], "%s) %s" % (chr(97 + i), str(s.get("text") or "").strip()))
-            # Ghi đáp án của ý ngay dưới nội dung: "== Đúng" / "== Sai"
+            self._cell_text(cells[0], "%s) %s" % (chr(97 + i), self._strip_stmt_letter(s.get("text"))))
+            # Ghi đáp án của ý ngay dưới nội dung: "Đúng" / "Sai"
             mark = mark_true if bool(s.get("correct")) else mark_false
             mp = cells[0].add_paragraph()
             if math_omml:
@@ -524,8 +534,8 @@ class ExamExportService:
                     return letters[i] + ". " + _opt_text(opt)
             return "—"
         if part == "tf":
-            mark_true = _t("export.exam.tf_mark_true", lang, "== Đúng")
-            mark_false = _t("export.exam.tf_mark_false", lang, "== Sai")
+            mark_true = _t("export.exam.tf_mark_true", lang, "Đúng")
+            mark_false = _t("export.exam.tf_mark_false", lang, "Sai")
             stmts = list(q.get("statements", []) or [])
             if not stmts:
                 ca_tf = q.get("correct_answer")

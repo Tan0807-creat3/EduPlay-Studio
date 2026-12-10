@@ -1297,7 +1297,7 @@
   "export.exam.fill_answer_line": "Điền vào chỗ trống: ………………………………………",
   "editor.export_exam_dialog_title": "Xuất đề thi - Chọn file .docx",
   "editor.export_exam_dialog_filter": "Tệp Word (*.docx);;Tất cả các tệp (*.*)",
-  "export.exam.tf_mark_true": "== Đúng",
-  "export.exam.tf_mark_false": "== Sai",
+  "export.exam.tf_mark_true": "Đúng",
+  "export.exam.tf_mark_false": "Sai",
   "editor.saving_project": "Đang lưu dự án..."
 }

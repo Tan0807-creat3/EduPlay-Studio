@@ -1297,7 +1297,7 @@
   "export.exam.fill_answer_line": "Fill in the blank: ………………………………………",
   "editor.export_exam_dialog_title": "Prüfung exportieren - .docx-Datei wählen",
   "editor.export_exam_dialog_filter": "Word-Dateien (*.docx);;Alle Dateien (*.*)",
-  "export.exam.tf_mark_true": "== Richtig",
-  "export.exam.tf_mark_false": "== Falsch",
+  "export.exam.tf_mark_true": "Richtig",
+  "export.exam.tf_mark_false": "Falsch",
   "editor.saving_project": "Projekt wird gespeichert..."
 }
