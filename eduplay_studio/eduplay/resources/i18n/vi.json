@@ -1294,5 +1294,9 @@
   "export.exam.department_line": "SỞ GIÁO DỤC VÀ ĐÀO TẠO ……………",
   "export.exam.school_line": "TRƯỜNG THPT ……………………",
   "export.exam.note_line": "(không kể thời gian phát đề)",
-  "export.exam.fill_answer_line": "Điền vào chỗ trống: ………………………………………"
+  "export.exam.fill_answer_line": "Điền vào chỗ trống: ………………………………………",
+  "editor.export_exam_dialog_title": "Xuất đề thi - Chọn file .docx",
+  "editor.export_exam_dialog_filter": "Tệp Word (*.docx);;Tất cả các tệp (*.*)",
+  "export.exam.tf_mark_true": "== Đúng",
+  "export.exam.tf_mark_false": "== Sai"
 }

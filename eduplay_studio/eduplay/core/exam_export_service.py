@@ -29,6 +29,11 @@ try:  # python-docx có thể chưa cài; service chỉ dùng khi xuất đề
 except Exception:  # pragma: no cover
     Pt = None
 
+try:  # chuyển công thức LaTeX -> Equation (OMML) cho Word
+    from eduplay.core import math_omml
+except Exception:  # pragma: no cover
+    math_omml = None
+
 
 _ESSAY_ANSWER_LENGTH_LIMIT = 60
 _TF_RUBRIC = (
@@ -279,7 +284,7 @@ class ExamExportService:
         p.paragraph_format.space_after = Pt(2)
         run = p.add_run("Câu %d. " % n)
         run.bold = True
-        p.add_run(text)
+        self._rich(p, text)
         if suffix_points:
             pts = self._points_text(q)
             if pts:
@@ -308,10 +313,11 @@ class ExamExportService:
             p.paragraph_format.space_after = Pt(2)
             if len(line) == 2:
                 # tab keeps the B./D. column aligned; spaces guarantee a gap
-                p.add_run(line[0] + "        ").add_tab()
-                p.add_run(line[1])
+                self._rich(p, line[0])
+                p.add_run("        ").add_tab()
+                self._rich(p, line[1])
             else:
-                p.add_run(line[0])
+                self._rich(p, line[0])
 
     def _tf_question(self, doc, n, q):
         from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -349,9 +355,18 @@ class ExamExportService:
         self._cell_text(hdr[0], _t("export.exam.tf_content", self.lang, "Nội dung"), bold=True, center=True)
         self._cell_text(hdr[1], _t("export.exam.tf_true", self.lang, "Đúng"), bold=True, center=True)
         self._cell_text(hdr[2], _t("export.exam.tf_false", self.lang, "Sai"), bold=True, center=True)
+        mark_true = _t("export.exam.tf_mark_true", self.lang, "== Đúng")
+        mark_false = _t("export.exam.tf_mark_false", self.lang, "== Sai")
         for i, s in enumerate(statements):
             cells = table.rows[i + 1].cells
             self._cell_text(cells[0], "%s) %s" % (chr(97 + i), str(s.get("text") or "").strip()))
+            # Ghi đáp án của ý ngay dưới nội dung: "== Đúng" / "== Sai"
+            mark = mark_true if bool(s.get("correct")) else mark_false
+            mp = cells[0].add_paragraph()
+            if math_omml:
+                math_omml.add_rich_runs(mp, mark, bold=True)
+            else:
+                mp.add_run(mark).bold = True
             self._cell_text(cells[1], "", center=True)
             self._cell_text(cells[2], "", center=True)
         # fix widths
@@ -501,13 +516,16 @@ class ExamExportService:
                     return letters[i] + ". " + str(opt.get("text") if isinstance(opt, dict) else opt).strip()
             return "—"
         if part == "tf":
+            mark_true = _t("export.exam.tf_mark_true", lang, "== Đúng")
+            mark_false = _t("export.exam.tf_mark_false", lang, "== Sai")
             stmts = list(q.get("statements", []) or [])
             if not stmts:
-                return _t("export.exam.tf_true_short", lang, "Đ") if bool(q.get("correct_answer")) else _t("export.exam.tf_false_short", lang, "S")
-            marks = []
+                return mark_true if bool(q.get("correct_answer")) else mark_false
+            lines = []
             for i, s in enumerate(stmts):
-                marks.append("%s) %s" % (chr(97 + i), _t("export.exam.tf_true_short", lang, "Đ") if bool(s.get("correct")) else _t("export.exam.tf_false_short", lang, "S")))
-            return "  ".join(marks)
+                mark = mark_true if bool(s.get("correct")) else mark_false
+                lines.append("%s) %s" % (chr(97 + i), mark))
+            return "\n".join(lines)
         if part == "matching":
             pairs = list(q.get("pairs", []) or [])
             return "; ".join("%d → %s" % (i + 1, chr(97 + i)) for i in range(len(pairs)))
@@ -576,12 +594,31 @@ class ExamExportService:
         from docx.enum.text import WD_ALIGN_PARAGRAPH
 
         cell.text = ""
-        p = cell.paragraphs[0]
-        if center:
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        first = True
+        for line in str(text or "").split("\n"):
+            if first:
+                p = cell.paragraphs[0]
+                first = False
+            else:
+                p = cell.add_paragraph()
+            if center:
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if math_omml and math_omml.has_math(line):
+                math_omml.add_rich_runs(p, line, bold=bold, italic=italic)
+            else:
+                run = p.add_run(line)
+                run.bold = bold
+                run.italic = italic
+
+    def _rich(self, p, text, bold=False, italic=False):
+        """Thêm văn bản (kèm công thức OMML nếu có) vào paragraph sẵn có."""
+        if math_omml:
+            math_omml.add_rich_runs(p, text, bold=bold, italic=italic)
+            return None
         run = p.add_run(str(text or ""))
-        run.bold = bold
-        run.italic = italic
+        run.bold = bool(bold)
+        run.italic = bool(italic)
+        return run
 
     def _merge_cells(self, table, row, c0, c1):
         try:
@@ -589,8 +626,16 @@ class ExamExportService:
         except Exception:
             pass
 
+    # Kích thước khung ảnh tối đa trong đề (cm) — vừa chiều rộng câu hỏi
+    _IMG_MAX_W_CM = 12.0
+    _IMG_MAX_H_CM = 6.5
+
     def _add_question_image(self, doc, q):
-        """Chèn ảnh của câu hỏi (data URI hoặc đường dẫn) nếu có."""
+        """Chèn ảnh của câu hỏi (data URI hoặc đường dẫn) nếu có.
+
+        Ảnh được tự căn chỉnh vừa khung câu hỏi: giữ nguyên tỷ lệ, không
+        vượt quá 12cm ngang / 6,5cm dọc (khổ A4 với lề chuẩn).
+        """
         entries = []
         img = str(q.get("image") or "").strip()
         if img:
@@ -603,11 +648,79 @@ class ExamExportService:
             data = self._image_bytes(entry)
             if data:
                 try:
-                    doc.add_picture(io.BytesIO(data), width=None)
+                    from docx.shared import Cm
+
+                    w_px, h_px, dpi = self._image_dimensions(data)
+                    if w_px and h_px:
+                        dpi = float(dpi) if dpi else 96.0
+                        if dpi < 36:  # dpi sai trong metadata
+                            dpi = 96.0
+                        w_cm = w_px / dpi * 2.54
+                        h_cm = h_px / dpi * 2.54
+                        scale = min(1.0, self._IMG_MAX_W_CM / w_cm, self._IMG_MAX_H_CM / h_cm)
+                        doc.add_picture(
+                            io.BytesIO(data),
+                            width=Cm(round(w_cm * scale, 2)),
+                            height=Cm(round(h_cm * scale, 2)),
+                        )
+                    else:
+                        # không đọc được kích thước -> giới hạn chiều rộng
+                        doc.add_picture(io.BytesIO(data), width=Cm(self._IMG_MAX_W_CM))
                     doc.paragraphs[-1].alignment = 1
                 except Exception:
-                    pass
+                    try:
+                        doc.add_picture(io.BytesIO(data), width=None)
+                        doc.paragraphs[-1].alignment = 1
+                    except Exception:
+                        pass
                 break
+
+    @staticmethod
+    def _image_dimensions(data: bytes):
+        """Trả về (width_px, height_px, dpi) của ảnh; (None, None, None) nếu lỗi."""
+        try:
+            from PIL import Image
+
+            im = Image.open(io.BytesIO(data))
+            dpi = None
+            try:
+                raw = (im.info or {}).get("dpi")
+                if raw and raw[0]:
+                    dpi = float(raw[0])
+            except Exception:
+                dpi = None
+            return int(im.size[0]), int(im.size[1]), dpi
+        except Exception:
+            pass
+        try:  # PNG IHDR
+            if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+                import struct
+
+                w, h = struct.unpack(">II", data[16:24])
+                return int(w), int(h), None
+        except Exception:
+            pass
+        try:  # JPEG SOF
+            if data[:2] == b"\xff\xd8":
+                import struct
+
+                i = 2
+                while i + 9 < len(data):
+                    if data[i] != 0xFF:
+                        i += 1
+                        continue
+                    marker = data[i + 1]
+                    if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                        i += 2
+                        continue
+                    seg_len = struct.unpack(">H", data[i + 2 : i + 4])[0]
+                    if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                        h, w = struct.unpack(">HH", data[i + 5 : i + 9])
+                        return int(w), int(h), None
+                    i += 2 + seg_len
+        except Exception:
+            pass
+        return None, None, None
 
     def _image_bytes(self, entry: str):
         try:

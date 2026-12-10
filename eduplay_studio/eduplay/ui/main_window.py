@@ -1469,7 +1469,7 @@ class MainWindow(QMainWindow):
             return True
         except Exception as exc:
             try:
-                print(f"[AI-ACTION] gui that bai: {exc}")
+                print(f"[AI-ACTION] gui that bai: {exc}", flush=True)
             except Exception:
                 pass
             return False
@@ -6394,7 +6394,9 @@ QLabel {
             except Exception:
                 pass
             try:
-                print(f"[AI-STEP] received_message lang={language} attachments_hint={('[ATTACHMENTS]' in raw_msg)}")
+                print(f"[AI-STEP] received_message lang={language} attachments_hint={('[ATTACHMENTS]' in raw_msg)}", flush=True)
+                import time as _t_chat
+                _t_chat0 = _t_chat.time()
             except Exception:
                 pass
 
@@ -6603,6 +6605,10 @@ QLabel {
             except Exception:
                 pass
 
+            try:
+                print("[AI-STEP] stage=sync_manager t=%.2fs" % (_t_chat.time() - _t_chat0), flush=True)
+            except Exception:
+                pass
             # === SYNC PROJECT MANAGER WITH ACTIVE EDITOR (fix stale manager before direct handler) ===
             try:
                 _mgr_proj_tmp = None
@@ -6660,7 +6666,7 @@ QLabel {
                         try:
                             self.project_manager.current_project = _p_sync
                             _mgr_proj_tmp = _p_sync
-                            print(f"[AI-SYNC] synced manager from {_nm_sync}: {sync_id} len {sync_len} (was {mgr_id} len {mgr_len})")
+                            print(f"[AI-SYNC] synced manager from {_nm_sync}: {sync_id} len {sync_len} (was {mgr_id} len {mgr_len})", flush=True)
                         except Exception:
                             pass
                         break
@@ -6669,10 +6675,14 @@ QLabel {
                         break
             except Exception as _e_sync:
                 try:
-                    print(f"[AI-SYNC] sync failed {_e_sync}")
+                    print(f"[AI-SYNC] sync failed {_e_sync}", flush=True)
                 except Exception:
                     pass
 
+            try:
+                print("[AI-STEP] stage=direct_delete t=%.2fs" % (_t_chat.time() - _t_chat0), flush=True)
+            except Exception:
+                pass
             # === DIRECT DELETE HANDLER (bypass AI) ===
             try:
                 _low_direct0 = str(msg or "").lower()
@@ -6820,7 +6830,7 @@ QLabel {
                                         _ok_direct += 1
                                 except Exception as _e_del:
                                     try:
-                                        print(f"[AI-DIRECT] manager delete failed {_qid2}: {_e_del}")
+                                        print(f"[AI-DIRECT] manager delete failed {_qid2}: {_e_del}", flush=True)
                                     except Exception:
                                         pass
                                 if not _deleted_via_manager:
@@ -6858,7 +6868,7 @@ QLabel {
                                                 # refresh editor's left panel
                                                 try:
                                                     _p_del_id = str(_p_del.get("id") or "").strip()
-                                                    print(f"[AI-DIRECT] fallback delete {_qid2} from {_nm_fb_del} id={_p_del_id} -> ok")
+                                                    print(f"[AI-DIRECT] fallback delete {_qid2} from {_nm_fb_del} id={_p_del_id} -> ok", flush=True)
                                                 except Exception:
                                                     pass
                                                 _ok_direct += 1
@@ -6873,7 +6883,7 @@ QLabel {
                                             pass
                                     except Exception as _e_fb:
                                         try:
-                                            print(f"[AI-DIRECT] fallback delete failed {_e_del}: {_e_fb}")
+                                            print(f"[AI-DIRECT] fallback delete failed {_e_del}: {_e_fb}", flush=True)
                                         except Exception:
                                             pass
                             if _ok_direct:
@@ -6894,7 +6904,7 @@ QLabel {
                                 return
                             else:
                                 try:
-                                    print(f"[AI-DIRECT] _ids_direct={_ids_direct} but _ok_direct=0, proj id={_proj_direct_id} total={_total_direct}")
+                                    print(f"[AI-DIRECT] _ids_direct={_ids_direct} but _ok_direct=0, proj id={_proj_direct_id} total={_total_direct}", flush=True)
                                 except Exception:
                                     pass
                                 # HARD FALLBACK: directly delete last QListWidgetItem if still not ok and message is "cuối"
@@ -6984,12 +6994,16 @@ QLabel {
                                                     return
                                     except Exception as _e_hard:
                                         try:
-                                            print(f"[AI-DIRECT] hard fallback failed {_e_hard}")
+                                            print(f"[AI-DIRECT] hard fallback failed {_e_hard}", flush=True)
                                         except Exception:
                                             pass
             except Exception as _e0:
                 print(f"[AI] direct delete pre-AI failed {_e0}")
 
+            try:
+                print("[AI-STEP] stage=direct_image t=%.2fs" % (_t_chat.time() - _t_chat0), flush=True)
+            except Exception:
+                pass
             # === DIRECT IMAGE HANDLER (bypass AI) - thêm hình ảnh cho câu X ===
             try:
                 _low_img = str(msg or "").lower()
@@ -7064,7 +7078,7 @@ QLabel {
                                                     pass
                                         except Exception:
                                             pass
-                                        print(f"[AI-DIRECT-IMAGE] auto-assigned missing id for Q{_qnum_img}: {_qid_img}")
+                                        print(f"[AI-DIRECT-IMAGE] auto-assigned missing id for Q{_qnum_img}: {_qid_img}", flush=True)
                                     except Exception:
                                         _qid_img = ""
                                 _qtext_img = str(_target_q.get("question") or "").strip()
@@ -7162,7 +7176,7 @@ QLabel {
                                         try:
                                             import json as _json_img
                                             _args_img = _json_img.dumps({"question_id": _qid_img, "query": _query_img, "question_number": _qnum_img}, ensure_ascii=False)
-                                            print(f"[AI-DIRECT-IMAGE] auto query for Q{_qnum_img}: {_query_img} id={_qid_img}")
+                                            print(f"[AI-DIRECT-IMAGE] auto query for Q{_qnum_img}: {_query_img} id={_qid_img}", flush=True)
                                             res_img = self._execute_ai_tool("SEARCH_IMAGE", _args_img)
                                             if res_img and res_img.get("ok"):
                                                 try:
@@ -7179,7 +7193,7 @@ QLabel {
                                             return
                                         except Exception as _e_img_exec:
                                             try:
-                                                print(f"[AI-DIRECT-IMAGE] exec failed {_e_img_exec}")
+                                                print(f"[AI-DIRECT-IMAGE] exec failed {_e_img_exec}", flush=True)
                                             except Exception:
                                                 pass
             except Exception as _e_img_direct:
@@ -7559,7 +7573,7 @@ QLabel {
                     from pathlib import Path
                     import re
                     try:
-                        print(f"[AI-STEP] ingest_attachments count={len(att_list)}")
+                        print(f"[AI-STEP] ingest_attachments count={len(att_list)}", flush=True)
                     except Exception:
                         pass
 
@@ -7833,7 +7847,7 @@ QLabel {
                         if not p.exists() or not p.is_file():
                             continue
                         try:
-                            print(f"[AI-STEP] extract_attachment file={p.name}")
+                            print(f"[AI-STEP] extract_attachment file={p.name}", flush=True)
                         except Exception:
                             pass
                         try:
@@ -7869,7 +7883,7 @@ QLabel {
                         content = ""
                         if is_pdf:
                             try:
-                                print(f"[AI-STEP] extract_pdf file={p.name}")
+                                print(f"[AI-STEP] extract_pdf file={p.name}", flush=True)
                             except Exception:
                                 pass
                             try:
@@ -7886,7 +7900,7 @@ QLabel {
                                 content = ""
                         elif is_docx:
                             try:
-                                print(f"[AI-STEP] extract_docx file={p.name}")
+                                print(f"[AI-STEP] extract_docx file={p.name}", flush=True)
                             except Exception:
                                 pass
                             try:
@@ -7897,7 +7911,7 @@ QLabel {
                                 content = ""
                         elif is_doc:
                             try:
-                                print(f"[AI-STEP] extract_doc file={p.name}")
+                                print(f"[AI-STEP] extract_doc file={p.name}", flush=True)
                             except Exception:
                                 pass
                             content = _read_doc_via_com(p)
@@ -8024,7 +8038,7 @@ QLabel {
                 def _progress(step: str):
                     try:
                         try:
-                            print(f"[AI-STEP] {str(step)}")
+                            print(f"[AI-STEP] {str(step)}", flush=True)
                         except Exception:
                             pass
                         from PySide6.QtCore import QTimer
@@ -8050,7 +8064,7 @@ QLabel {
                 def _task():
                     try:
                         try:
-                            print("[AI-STEP] call_ai")
+                            print("[AI-STEP] call_ai", flush=True)
                         except Exception:
                             pass
                         suffix = ""
@@ -8936,7 +8950,7 @@ QLabel {
                                                 r2 = str(result2 or "")
                                             except Exception:
                                                 r2 = ""
-                                            print(f"[AI-DEBUG] follow_up_done error={error2} len={len(r2)} preview={r2[:160]!r}")
+                                            print(f"[AI-DEBUG] follow_up_done error={error2} len={len(r2)} preview={r2[:160]!r}", flush=True)
                                     except Exception:
                                         pass
                                     if error2:
@@ -9175,7 +9189,7 @@ QLabel {
                                 try:
                                     if debug_ai:
                                         mnames = [str(c or "") for c, _a in (matches or [])][:8]
-                                        print(f"[AI-DEBUG] handle_text len={len(str(cur_text or ''))} matches={len(matches or [])} retry={int(state.get('tool_retry', 0) or 0)} cmds={mnames} display_len={len(str(display_text or ''))}")
+                                        print(f"[AI-DEBUG] handle_text len={len(str(cur_text or ''))} matches={len(matches or [])} retry={int(state.get('tool_retry', 0) or 0)} cmds={mnames} display_len={len(str(display_text or ''))}", flush=True)
                                 except Exception:
                                     pass
                                 try:
@@ -9388,7 +9402,7 @@ QLabel {
                                     if intent.get("wants_action") and _looks_like_clarification(cur_text):
                                         try:
                                             if debug_ai:
-                                                print("[AI-DEBUG] branch=clarification")
+                                                print("[AI-DEBUG] branch=clarification", flush=True)
                                         except Exception:
                                             pass
                                         self.chat_widget.set_ai_response(str(cur_text or "").strip())
@@ -9399,7 +9413,7 @@ QLabel {
                                         state["tool_retry"] = int(state.get("tool_retry", 0) or 0) + 1
                                         try:
                                             if debug_ai:
-                                                print(f"[AI-DEBUG] branch=force_tools retry={int(state.get('tool_retry', 0) or 0)}")
+                                                print(f"[AI-DEBUG] branch=force_tools retry={int(state.get('tool_retry', 0) or 0)}", flush=True)
                                         except Exception:
                                             pass
                                         lang_rule = "TIẾNG VIỆT" if language == "vi" else "ENGLISH"
@@ -9903,7 +9917,7 @@ QLabel {
                                 if ok_all:
                                     try:
                                         if debug_ai:
-                                            print("[AI-DEBUG] branch=tools_ok_all")
+                                            print("[AI-DEBUG] branch=tools_ok_all", flush=True)
                                     except Exception:
                                         pass
                                     display = str(display_text or "").strip()
@@ -9928,7 +9942,7 @@ QLabel {
                                 if bad:
                                     try:
                                         if debug_ai:
-                                            print(f"[AI-DEBUG] branch=tools_failed bad={bad}")
+                                            print(f"[AI-DEBUG] branch=tools_failed bad={bad}", flush=True)
                                     except Exception:
                                         pass
                                     try:
@@ -9951,6 +9965,11 @@ QLabel {
                             
                 try:
                     _progress("Đang xử lý...")
+                except Exception:
+                    pass
+                try:
+                    import time as _t_chat2
+                    print("[AI-STEP] stage=schedule_ai_task t=%.2fs" % (_t_chat2.time() - _t_chat0), flush=True)
                 except Exception:
                     pass
                 self._run_background_task(_task, _done, None, "default")
@@ -12381,7 +12400,7 @@ QLabel {
                                                         pass
                                             except Exception:
                                                 pass
-                                            print(f"[AI-TOOL] auto-assigned missing id for Q{n+1}: {qid}")
+                                            print(f"[AI-TOOL] auto-assigned missing id for Q{n+1}: {qid}", flush=True)
                                         except Exception:
                                             pass
                         except Exception:
@@ -12450,7 +12469,7 @@ QLabel {
                                                                 self.project_manager.save_project(_proj_q)
                                                             except: pass
                                                     except: pass
-                                                    print(f"[AI-TOOL] auto-assigned missing id for Q{int(h)}: {qid}")
+                                                    print(f"[AI-TOOL] auto-assigned missing id for Q{int(h)}: {qid}", flush=True)
                                                 except: pass
                                             if qid: break
                         except: pass
@@ -12483,7 +12502,7 @@ QLabel {
                                                             self.project_manager.save_project(_p_last)
                                                         except: pass
                                                     except: pass
-                                                    print(f"[AI-TOOL] auto-assigned missing id for last Q: {_qid_last}")
+                                                    print(f"[AI-TOOL] auto-assigned missing id for last Q: {_qid_last}", flush=True)
                                                 except: pass
                                             if _qid_last:
                                                 qid = _qid_last
@@ -12820,7 +12839,7 @@ QLabel {
                                             url = str(ii[0].get("thumburl") or ii[0].get("url") or "").strip()
                                             if url:
                                                 if q_try != query:
-                                                    print(f"[AI-TOOL] Wikimedia fallback query '{q_try}' succeeded (orig '{query}') -> {url[:80]}")
+                                                    print(f"[AI-TOOL] Wikimedia fallback query '{q_try}' succeeded (orig '{query}') -> {url[:80]}", flush=True)
                                                     query = q_try  # update query for log
                                                 break
                                 except Exception:
@@ -14406,7 +14425,7 @@ QLabel {
 
         except Exception as e:
             try:
-                print(f"[AI-TOOL-ERROR] {str(e)}")
+                print(f"[AI-TOOL-ERROR] {str(e)}", flush=True)
             except Exception:
                 pass
             try:
@@ -15827,10 +15846,14 @@ QLabel {
             from eduplay.core.i18n import I18n
         except Exception:
             I18n = None
+        try:
+            _lang = self.settings_manager.get_language() if self.settings_manager else "vi"
+        except Exception:
+            _lang = "vi"
 
         def _txt(key, fallback, **kw):
             try:
-                val = I18n.t(key, 'vi', **kw) if I18n else fallback
+                val = I18n.t(key, _lang, **kw) if I18n else fallback
                 if val and str(val).strip() and str(val) != str(key):
                     return str(val)
             except Exception:
@@ -15888,13 +15911,43 @@ QLabel {
             pass
         try:
             suggested = str((project or {}).get("name") or "De_kiem_tra").strip() or "De_kiem_tra"
-            dlg = QFileDialog(self, "Xuất đề thi - Chọn file .docx", suggested + ".docx", "Word files (*.docx);;All files (*.*)")
+            dlg = QFileDialog(
+                self,
+                _txt("editor.export_exam_dialog_title", "Xuất đề thi - Chọn file .docx"),
+                suggested + ".docx",
+                _txt("editor.export_exam_dialog_filter", "Word files (*.docx);;All files (*.*)"),
+            )
             dlg.setAcceptMode(QFileDialog.AcceptSave)
             dlg.setFileMode(QFileDialog.AnyFile)
             dlg.setDefaultSuffix("docx")
             try:
                 dlg.setOption(QFileDialog.DontUseNativeDialog, True)
                 dlg.setWindowModality(Qt.ApplicationModal)
+            except Exception:
+                pass
+            try:
+                # Theme sáng cho dialog (đọc được trên mọi theme của app)
+                dlg.setStyleSheet("""
+                    QFileDialog, QDialog, QWidget {
+                        background-color: #FFFFFF;
+                        color: #101828;
+                    }
+                    QLabel { color: #101828; }
+                    QLineEdit, QListView, QTreeView, QComboBox {
+                        background-color: #FFFFFF;
+                        color: #101828;
+                        selection-background-color: #059669;
+                        selection-color: #FFFFFF;
+                    }
+                    QPushButton {
+                        background-color: #F2F4F7;
+                        color: #101828;
+                        border: 1px solid #D0D5DD;
+                        border-radius: 6px;
+                        padding: 6px 10px;
+                    }
+                    QPushButton:hover { background-color: #EAECF0; }
+                """)
             except Exception:
                 pass
             try:

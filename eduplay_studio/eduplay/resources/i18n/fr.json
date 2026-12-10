@@ -1294,5 +1294,9 @@
   "export.exam.department_line": "DEPARTMENT OF EDUCATION AND TRAINING ……………",
   "export.exam.school_line": "HIGH SCHOOL ……………………",
   "export.exam.note_line": "(excluding paper-handout time)",
-  "export.exam.fill_answer_line": "Fill in the blank: ………………………………………"
+  "export.exam.fill_answer_line": "Fill in the blank: ………………………………………",
+  "editor.export_exam_dialog_title": "Exporter l'épreuve - Choisir un fichier .docx",
+  "editor.export_exam_dialog_filter": "Fichiers Word (*.docx);;Tous les fichiers (*.*)",
+  "export.exam.tf_mark_true": "== Vrai",
+  "export.exam.tf_mark_false": "== Faux"
 }

@@ -1,8 +1,92 @@
 from __future__ import annotations
 
+import faulthandler
 import os
 import sys
 from pathlib import Path
+
+
+def _enable_freeze_watchdog() -> None:
+    """Ghi stack của TẤT CẢ thread vào file log khi UI treo (không heartbeat).
+
+    Giúp chẩn đoán các trường hợp "Not Responding" (vd Edubot khi xử lý
+    tin nhắn) mà không cần gỡ lỗi trực tiếp. Cơ chế: timer trên UI thread
+    cập nhật heartbeat mỗi 2s; một thread nền theo dõi, nếu quá 45s không
+    có heartbeat (UI thread bị chặn) thì dump traceback toàn bộ thread.
+    """
+    try:
+        if os.environ.get("EDUPLAY_NO_FREEZE_WATCHDOG"):
+            return
+        log_dir = os.path.join(os.path.expanduser("~"), ".eduplay", "logs")
+        os.makedirs(log_dir, exist_ok=True)
+        log_path = os.path.join(log_dir, "freeze_watchdog.log")
+        fh = open(log_path, "a", encoding="utf-8", buffering=1)
+        try:
+            fh.write("\n===== session started %s (pid=%s) =====\n" % (
+                __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+                os.getpid(),
+            ))
+        except Exception:
+            pass
+        faulthandler.enable(file=fh)
+
+        import threading
+        import time as _time
+
+        state = {"beat": _time.time(), "qapp": None}
+
+        def _beat():
+            state["beat"] = _time.time()
+
+        def _watch():
+            # đợi QApplication được tạo (do UI thread)
+            for _ in range(600):
+                if state["qapp"] is not None:
+                    break
+                _time.sleep(0.5)
+            while True:
+                _time.sleep(3)
+                if _time.time() - state["beat"] > 45:
+                    try:
+                        fh.write("\n===== FREEZE DETECTED %s (no heartbeat %.0fs) =====\n" % (
+                            __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+                            _time.time() - state["beat"],
+                        ))
+                    except Exception:
+                        pass
+                    try:
+                        faulthandler.dump_traceback(file=fh)
+                    except Exception:
+                        pass
+                    # không lặp lại liên tục: chờ UI hồi phục rồi theo dõi tiếp
+                    while _time.time() - state["beat"] > 45:
+                        _time.sleep(3)
+
+        try:
+            from PySide6.QtCore import QTimer
+
+            def _install_timer():
+                try:
+                    t = QTimer()
+                    t.setInterval(2000)
+                    t.timeout.connect(_beat)
+                    t.start()
+                    state["qapp"] = True
+                except Exception:
+                    pass
+
+            state["install"] = _install_timer
+        except Exception:
+            state["install"] = None
+
+        watcher = threading.Thread(target=_watch, name="freeze-watchdog", daemon=True)
+        watcher.start()
+        return state  # caller cài timer sau khi có QApplication
+    except Exception:
+        return None
+
+
+_freeze_watchdog_state = _enable_freeze_watchdog()
 
 
 def _bootstrap_third_party_py() -> None:
@@ -319,15 +403,36 @@ try:
 except Exception:
     pass
 
-from PySide6.QtCore import Qt, QStandardPaths, QUrl, QThread, Signal
+from PySide6.QtCore import Qt, QSettings, QStandardPaths, QUrl, QThread, Signal, QEventLoop
 from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QLineEdit, QTextEdit, QComboBox, QFileDialog, QFrame, QSplitter, QTabWidget, QScrollArea, QSizePolicy, QSpacerItem, QGridLayout, QGroupBox, QCheckBox, QRadioButton, QSpinBox, QListView, QListWidget, QTreeWidget, QHeaderView, QTableWidget, QTableWidgetItem, QAbstractItemView, QAbstractButton, QAbstractSpinBox, QMenu, QDialog, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QPushButton, QLabel, QLineEdit, QTextEdit, QComboBox, QFileDialog,
+    QProgressBar, QFrame, QSplitter, QTabWidget, QScrollArea, QSizePolicy,
+    QSpacerItem, QGridLayout, QGroupBox, QCheckBox, QRadioButton, QSpinBox,
+    QDoubleSpinBox, QDateEdit, QTimeEdit, QDateTimeEdit, QListView, QListWidget,
+    QTreeWidget, QHeaderView, QTableWidget, QTableWidgetItem, QAbstractItemView,
+    QAbstractScrollArea, QAbstractButton, QAbstractSlider, QAbstractSpinBox,
+    QStatusBar, QToolBar,
+    QMenu, QMenuBar, QDialog, QMessageBox, QWizard, QWizardPage,
+    QErrorMessage
+)
 from PySide6.QtWidgets import QProgressDialog
-from PySide6.QtWidgets import QStyle
-from PySide6.QtGui import QAction, QCursor, QFont, QFontDatabase, QIcon, QImage, QKeySequence, QLinearGradient, QPalette, QPixmap, QBrush, QPen, QShowEvent
+from PySide6.QtWidgets import QProxyStyle, QStyle
+from PySide6.QtGui import (
+    QAction, QActionGroup, QCursor, QFont, QFontDatabase, QIcon, QImage,
+    QKeySequence, QLinearGradient, QPalette, QPixmap, QBrush, QPen, QPolygon,
+    QRegion, QTransform, QValidator, QIntValidator, QDoubleValidator,
+    QInputMethod, QInputMethodEvent, QInputMethodQueryEvent, QTouchEvent, QTabletEvent,
+    QWheelEvent, QFocusEvent, QCloseEvent, QContextMenuEvent, QDragEnterEvent,
+    QDragMoveEvent, QDragLeaveEvent, QDropEvent, QHelpEvent, QHoverEvent, QMouseEvent,
+    QMoveEvent, QResizeEvent, QShowEvent, QHideEvent, QPaintEvent, QEnterEvent,
+    QNativeGestureEvent, QScrollEvent, QNativeInterface, QPlatformSurfaceEvent,
+    QWindow, QBackingStore, QPaintEngine, QPaintDevice
+)
 # NOTE: QtWebEngine/QtPrintSupport co tinh KHONG import o top-level de giam
 # vai giay chet khi khoi dong; cac module can (editor/preview) tu import lazy.
-from PySide6.QtCore import QLocale, QCoreApplication
+from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator, QCoreApplication
 
 from eduplay.core.ai_service import AIService
 from eduplay.core.asset_loader import load_asset_text
@@ -354,6 +459,13 @@ class EduPlayApp(QApplication):
         self.main_window = None
         self.ai_service = None
         self.splash_shown = False
+        # Bật heartbeat cho freeze watchdog (timer chạy trên UI thread)
+        try:
+            _install = (_freeze_watchdog_state or {}).get("install") if isinstance(_freeze_watchdog_state, dict) else None
+            if _install:
+                _install()
+        except Exception:
+            pass
 
     def notify(self, receiver, event):
         """Catch-all: moi exception trong slot/event Qt deu duoc ghi log,
@@ -854,7 +966,7 @@ def main():
         # nen tao them Tk root o main thread se in "Tcl_AsyncDelete: async
         # handler deleted by the wrong thread" va gay crash khi thoat.
         try:
-            pass
+            print(f"FATAL startup crash: {e}\n{detail}", file=sys.stderr)
         except Exception:
             pass
         return 1
