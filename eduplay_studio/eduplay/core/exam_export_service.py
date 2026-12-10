@@ -640,9 +640,10 @@ class ExamExportService:
         except Exception:
             pass
 
-    # Kích thước khung ảnh tối đa trong đề (cm) — vừa chiều rộng câu hỏi
-    _IMG_MAX_W_CM = 12.0
-    _IMG_MAX_H_CM = 6.5
+    # Kích thước khung ảnh tối đa trong đề (cm) — trình bày gọn gàng như đề gốc:
+    # ảnh căn giữa, không vượt quá 10cm ngang / 6cm dọc, có khoảng đệm trên dưới.
+    _IMG_MAX_W_CM = 10.0
+    _IMG_MAX_H_CM = 6.0
 
     def _add_question_image(self, doc, q):
         """Chèn ảnh của câu hỏi (data URI hoặc đường dẫn) nếu có.
@@ -680,7 +681,17 @@ class ExamExportService:
                     else:
                         # không đọc được kích thước -> giới hạn chiều rộng
                         doc.add_picture(io.BytesIO(data), width=Cm(self._IMG_MAX_W_CM))
-                    doc.paragraphs[-1].alignment = 1
+                    img_p = doc.paragraphs[-1]
+                    img_p.alignment = 1  # căn giữa như đề gốc
+                    try:
+                        from docx.shared import Pt as _Pt
+
+                        img_p.paragraph_format.space_before = _Pt(6)
+                        img_p.paragraph_format.space_after = _Pt(8)
+                        img_p.paragraph_format.first_line_indent = _Pt(0)
+                        img_p.paragraph_format.left_indent = _Pt(0)
+                    except Exception:
+                        pass
                 except Exception:
                     try:
                         doc.add_picture(io.BytesIO(data), width=None)

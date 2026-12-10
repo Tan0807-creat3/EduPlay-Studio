@@ -3240,7 +3240,34 @@ class EditorScreen(QWidget):
                 self.current_project["questions"] = [self._normalize_question_media(q) for q in questions]
             except Exception:
                 pass
+            show_ovl = (not autosave) and (not silent)
+            mw = None
+            if show_ovl:
+                try:
+                    mw = self.window()
+                except Exception:
+                    mw = None
+            if show_ovl and mw is not None and hasattr(mw, "_show_loading"):
+                try:
+                    lang = SettingsManager().get_language() or 'en'
+                except Exception:
+                    lang = 'en'
+                try:
+                    loading_msg = I18n.t('editor.saving_project', lang)
+                except Exception:
+                    loading_msg = "Đang lưu dự án..."
+                try:
+                    mw._show_loading(loading_msg, "default")
+                    from PySide6.QtWidgets import QApplication
+                    QApplication.processEvents()
+                except Exception:
+                    pass
             success = self.project_manager.save_project(self.current_project)
+            if show_ovl and mw is not None and hasattr(mw, "_hide_loading"):
+                try:
+                    mw._hide_loading()
+                except Exception:
+                    pass
             if success:
                 # Ban dang soạn trong editor là bản mới nhất — đồng bộ để AI
                 # luôn thao tác trên đúng nội dung người dùng đang thấy.
