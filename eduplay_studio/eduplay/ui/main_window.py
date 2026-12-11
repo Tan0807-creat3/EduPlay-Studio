@@ -684,7 +684,19 @@ class MainWindow(QMainWindow):
                 return
             enabled = bool(self.settings_manager.get("ppt_addin.auto_install_on_new_machine", True))
             installed_once = bool(self.settings_manager.get("ppt_addin.installed_once", False))
-            if not enabled or installed_once:
+            if not enabled:
+                return
+            # Đã cài rồi thì chỉ bỏ qua khi phiên bản đã cài khớp MSI đóng gói
+            # kèm app — máy có bản cũ hơn sẽ được tự nâng cấp lặng lẽ.
+            try:
+                bundled = str(getattr(PptVstoAddinService, "BUNDLED_ADDIN_VERSION", "") or "")
+            except Exception:
+                bundled = ""
+            try:
+                saved = str(self.settings_manager.get("ppt_addin.version", "") or "")
+            except Exception:
+                saved = ""
+            if installed_once and bundled and saved and PptVstoAddinService._version_tuple(saved) == PptVstoAddinService._version_tuple(bundled):
                 return
             from eduplay.core.ppt_vsto_addin_service import PptVstoAddinService
 

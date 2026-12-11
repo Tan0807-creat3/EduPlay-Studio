@@ -44,6 +44,19 @@ class PptVstoAddinService:
     ADDIN_KEY_NAME = "EduPlayPowerPointAddin"
     ADDIN_INSTALL_DIRNAME = "EduPlayPowerPointAddin"
     OFFICE_APP = "PowerPoint"
+    # Phiên bản của MSI đóng gói kèm app (đồng bộ csproj ApplicationVersion).
+    # Auto-install ở lần khởi động sẽ so sánh với phiên bản đã cài để tự nâng cấp.
+    BUNDLED_ADDIN_VERSION = "1.0.25"
+
+    @staticmethod
+    def _version_tuple(v: str):
+        parts = []
+        for p in str(v or "").strip().split("."):
+            try:
+                parts.append(int(p))
+            except Exception:
+                parts.append(0)
+        return tuple(parts) if parts else (0,)
 
     def _hidden_kwargs(self) -> dict:
         """Return subprocess kwargs that keep any console completely hidden."""
@@ -124,6 +137,19 @@ class PptVstoAddinService:
         except Exception:
             return 1
 
+    def _run_powershell_file(self, args: list[str]) -> int:
+        exe = "powershell"
+        try:
+            p = subprocess.run(
+                [exe, "-NoProfile", "-ExecutionPolicy", "Bypass", *args],
+                capture_output=True,
+                text=True,
+                check=False,
+                **self._hidden_kwargs(),
+            )
+            return int(p.returncode)
+        except Exception:
+            return 1
 
     def _msi_log_path(self) -> str:
         try:
@@ -223,6 +249,11 @@ class PptVstoAddinService:
             return materialize_asset_tree("eduplay/resources/vsto_addin") / name
         return Path(__file__).resolve().parents[1] / "resources" / "vsto_addin" / name
 
+    def _vsto_payload_dir(self) -> Path:
+        try:
+            return self._msi_path().resolve().parent
+        except Exception:
+            return Path(os.getcwd())
 
     def msi_path(self) -> str:
         try:
@@ -420,6 +451,11 @@ class PptVstoAddinService:
             pass
         return ""
 
+    def get_latest_powerpoint_mru_path(self) -> str:
+        paths = self.get_powerpoint_mru_paths(limit=1)
+        if paths:
+            return str(paths[0])
+        return ""
 
     def get_powerpoint_mru_paths(self, *, limit: int = 3) -> list[str]:
         limit = max(1, int(limit))
@@ -769,4 +805,6 @@ class PptVstoAddinService:
 
         return result
 
+    def prepare_activex_environment(self) -> Dict:
+        return {"ok": True, "ran": False, "error": ""}
 
