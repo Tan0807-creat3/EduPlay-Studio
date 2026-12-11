@@ -1279,9 +1279,9 @@
   "export.exam.total_note": "Note: Total score is {points}. Alternative correct solutions receive full credit.",
   "export.exam.subject_line": "Subject:",
   "export.exam.grade_line": "Grade",
-  "export.exam.duration_line": "Time allowed: ……… minutes",
+  "export.exam.duration_line": "Bearbeitungszeit: ….. Minuten",
   "export.exam.pages_note": "(This exam has … pages)",
-  "export.exam.warning_line": "Note: This is a closed-book exam. Invigilators will not answer any questions.",
+  "export.exam.warning_line": "Schüler dürfen keine Hilfsmittel verwenden. Die Aufsicht gibt keine Erklärungen.",
   "export.exam.student_line": "Full name: ……………………………………  Candidate number: ……………",
   "export.exam.exam_code": "Exam code 101",
   "export.exam.default_title": "EXAMINATION",
@@ -1291,8 +1291,8 @@
   "editor.center.tf_use_simple_tip": "One True/False choice for the whole question (no sub-statements).",
   "onboarding.editor.header.export_exam": "Export Exam: create a Word file (blank exam + answer key)",
   "export.exam.part2_rubric": "Answer questions {start} to {end}. For each question, mark “True” or “False” for every statement a), b), c), d). Maximum score per question is {max_points} points: 1 correct 0.1; 2 correct 0.25; 3 correct 0.5; 4 or more correct 1.0.",
-  "export.exam.department_line": "DEPARTMENT OF EDUCATION AND TRAINING ……………",
-  "export.exam.school_line": "HIGH SCHOOL ……………………",
+  "export.exam.department_line": "SCHULAMT FÜR BILDUNG UND TRAINING",
+  "export.exam.school_line": "SCHULE ……………………",
   "export.exam.note_line": "(excluding paper-handout time)",
   "export.exam.fill_answer_line": "Fill in the blank: ………………………………………",
   "editor.export_exam_dialog_title": "Prüfung exportieren - .docx-Datei wählen",
@@ -1301,5 +1301,6 @@
   "export.exam.tf_mark_false": "Falsch",
   "editor.saving_project": "Projekt wird gespeichert...",
   "export.exam.exam_title": "PRÜFUNG",
-  "export.exam.year_line": "SCHULJAHR {y1} – {y2}"
+  "export.exam.year_line": "SCHULJAHR {y1} – {y2}",
+  "export.exam.warning_label": "Hinweis:"
 }

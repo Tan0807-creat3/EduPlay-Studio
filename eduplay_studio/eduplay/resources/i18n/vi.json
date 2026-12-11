@@ -1279,9 +1279,9 @@
   "export.exam.total_note": "Ghi chú: Điểm toàn bài là {points} điểm. Thí sinh giải đúng bằng cách khác vẫn được đủ điểm tương ứng.",
   "export.exam.subject_line": "Môn:",
   "export.exam.grade_line": "Lớp",
-  "export.exam.duration_line": "Thời gian làm bài: ……… phút",
+  "export.exam.duration_line": "Thời gian làm bài: ….. phút",
   "export.exam.pages_note": "(Đề gồm … trang)",
-  "export.exam.warning_line": "Lưu ý: Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm.",
+  "export.exam.warning_line": "Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm.",
   "export.exam.student_line": "Họ và tên thí sinh: ……………………………………  Số báo danh: ……………",
   "export.exam.exam_code": "Mã đề 101",
   "export.exam.default_title": "ĐỀ KIỂM TRA",
@@ -1291,8 +1291,8 @@
   "editor.center.tf_use_simple_tip": "Đúng/Sai cho toàn bộ câu hỏi (không chia ý).",
   "onboarding.editor.header.export_exam": "Xuất đề thi: tạo file Word đề kiểm tra trống + bảng đáp án",
   "export.exam.part2_rubric": "Thí sinh trả lời từ câu {start} đến câu {end}. Trong mỗi câu, ở từng ý a), b), c), d), thí sinh đánh dấu “Đúng” hoặc “Sai” vào ô tương ứng. Điểm tối đa mỗi câu là {max_points} điểm: 1 ý đúng 0,1 điểm; 2 ý đúng 0,25 điểm; 3 ý đúng 0,5 điểm; 4 ý đúng trở lên 1,0 điểm.",
-  "export.exam.department_line": "SỞ GIÁO DỤC VÀ ĐÀO TẠO ……………",
-  "export.exam.school_line": "TRƯỜNG THPT ……………………",
+  "export.exam.department_line": "SỞ GIÁO DỤC VÀ ĐÀO TẠO",
+  "export.exam.school_line": "TRƯỜNG ……………………",
   "export.exam.note_line": "(không kể thời gian phát đề)",
   "export.exam.fill_answer_line": "Điền vào chỗ trống: ………………………………………",
   "editor.export_exam_dialog_title": "Xuất đề thi - Chọn file .docx",
@@ -1301,5 +1301,6 @@
   "export.exam.tf_mark_false": "Sai",
   "editor.saving_project": "Đang lưu dự án...",
   "export.exam.exam_title": "ĐỀ KIỂM TRA",
-  "export.exam.year_line": "NĂM HỌC {y1} – {y2}"
+  "export.exam.year_line": "NĂM HỌC {y1} – {y2}",
+  "export.exam.warning_label": "Lưu ý:"
 }

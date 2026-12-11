@@ -182,26 +182,26 @@ class ExamExportService:
             section.right_margin = Cm(1.5)
 
     def _build_header(self, doc, n_questions, total_points):
-        """Đầu trang trang 1 — bám theo mẫu docs/De_kiem_tra_mau_Toan_10.docx:
+        """Đầu trang trang 1 — Y CHANG ảnh mẫu người dùng cung cấp:
 
-        * Tiêu đề căn giữa, đậm, 14pt (tên đề).
-        * Bảng 2 ô CÓ VIỀN: trái (Sở/Trường/(Đề gồm … trang)) —
-          phải (Năm học/Môn/Thời gian/Mã đề).
-        * Dòng "Họ và tên thí sinh …" + dòng "Lưu ý:" in đậm (12pt).
+        * KHÔNG dùng bảng có viền (được phép dùng bảng để trình bày nhưng
+          không được tô viền) — dùng bảng 2 cột không viền.
+        * Trái: SỞ GIÁO DỤC VÀ ĐÀO TẠO (đậm) / ………… / TRƯỜNG ………… (đậm) /
+          (Đề gồm 03 trang) (nghiêng).
+        * Phải: ĐỀ KIỂM TRA ………… (đậm) / NĂM HỌC ……… (đậm) / Môn: … (đậm) /
+          Thời gian làm bài: ….. phút (nghiêng) / (không kể thời gian phát đề)
+          (nghiêng).
+        * Dòng "Họ và tên thí sinh … Số báo danh: …"
+        * Dòng "Lưu ý:" in đậm nghiêng đầu dòng + nội dung thường nghiêng.
         """
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Cm, Pt
-        from docx.oxml import parse_xml
         from docx.oxml.ns import qn
 
         lang = self.lang
         name = str(self.project.get("name") or "").strip()
 
-        # 1) Tiêu đề lớn căn giữa (14pt, đậm) — tên đề
-        title = name.upper() if name else _t("export.exam.default_title", lang, "ĐỀ KIỂM TRA")
-        self._center(doc, title, bold=True, size=14)
-
-        # 2) Bảng 2 ô có viền như mẫu
+        # Bảng 2 cột KHÔNG VIỀN để trình bày 2 khối thông tin
         table = doc.add_table(rows=1, cols=2)
         table.alignment = 1  # center
         c = table.rows[0].cells
@@ -210,67 +210,57 @@ class ExamExportService:
             c[1].width = Cm(8.5)
         except Exception:
             pass
-
-        def _line(cell, text, bold=False, italic=False):
-            p = cell.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            run = p.add_run(text)
-            run.bold = bold
-            run.italic = italic
-            return p
-
-        # Ô trái: đơn vị
-        c[0].paragraphs[0].text = ""
-        _line(c[0], _t("export.exam.department_line", lang, "SỞ GIÁO DỤC VÀ ĐÀO TẠO ……………"), bold=True)
-        _line(c[0], _t("export.exam.school_line", lang, "TRƯỜNG THPT ……………………"), bold=True)
-        _line(c[0], _t("export.exam.pages_note", lang, "(Đề gồm … trang)"), italic=True)
-
-        # Ô phải: đề thi
-        c[1].paragraphs[0].text = ""
-        if not name:
-            _line(c[1], _t("export.exam.exam_title", lang, "ĐỀ KIỂM TRA"), bold=True)
-        try:
-            year = date.today().year
-            year_text = _t("export.exam.year_line", lang, "NĂM HỌC {y1} – {y2}", y1=year, y2=year + 1)
-        except Exception:
-            year_text = "NĂM HỌC ………"
-        _line(c[1], year_text, bold=True)
-        subject = str(self.project.get("subject") or "").strip() or "………"
-        grade = str(self.project.get("grade") or "").strip() or "………"
-        _line(c[1], _t("export.exam.subject_line", lang, "Môn:") + " %s – %s %s" % (
-            subject, _t("export.exam.grade_line", lang, "Lớp"), grade), bold=True)
-        _line(c[1], _t("export.exam.duration_line", lang, "Thời gian làm bài: ……… phút"), italic=True)
-        _line(c[1], _t("export.exam.note_line", lang, "(không kể thời gian phát đề)"), italic=True)
-        _line(c[1], _t("export.exam.exam_code", lang, "Mã đề 101"), bold=True)
-
-        # Viền bảng như mẫu
+        # bảo đảm không có viền (mặc định table mới đã không viền, nhưng
+        # chặn luôn trường hợp style mặc định mang viền)
         try:
             tbl = table._tbl
             tblPr = tbl.tblPr
             old_borders = tblPr.find(qn("w:tblBorders"))
             if old_borders is not None:
                 tblPr.remove(old_borders)
-            borders = parse_xml(
-                '<w:tblBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-                '<w:top w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                '<w:left w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                '<w:bottom w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                '<w:right w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                '<w:insideH w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                '<w:insideV w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
-                "</w:tblBorders>"
-            )
-            tblPr.append(borders)
         except Exception:
             pass
 
-        # 3) Dòng thí sinh + lưu ý (in đậm như mẫu)
+        def _line(cell, text, bold=False, italic=False, first=False):
+            p = cell.paragraphs[0] if first else cell.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = p.add_run(text)
+            run.bold = bold
+            run.italic = italic
+            return p
+
+        # Trái: SỞ GIÁO DỤC VÀ ĐÀO TẠO / ………… / TRƯỜNG ………… / (Đề gồm 03 trang)
+        _line(c[0], _t("export.exam.department_line", lang, "SỞ GIÁO DỤC VÀ ĐÀO TẠO"), bold=True, first=True)
+        _line(c[0], "……………")
+        _line(c[0], _t("export.exam.school_line", lang, "TRƯỜNG ……………………"), bold=True)
+        _line(c[0], _t("export.exam.pages_note", lang, "(Đề gồm 03 trang)"), italic=True)
+
+        # Phải: ĐỀ KIỂM TRA ………… / NĂM HỌC ……… / Môn: … / Thời gian / (không kể…)
+        _line(c[1], name.upper() if name else _t("export.exam.exam_title", lang, "ĐỀ KIỂM TRA") + " ……………………", bold=True, first=True)
+        try:
+            year = date.today().year
+            year_text = _t("export.exam.year_line", lang, "NĂM HỌC {y1} – {y2}", y1=year, y2=year + 1)
+        except Exception:
+            year_text = "NĂM HỌC ………"
+        _line(c[1], year_text, bold=True)
+        subject = str(self.project.get("subject") or "").strip() or "………………………………………"
+        grade = str(self.project.get("grade") or "").strip() or "……………"
+        _line(c[1], _t("export.exam.subject_line", lang, "Môn:") + " %s" % subject, bold=True)
+        _line(c[1], _t("export.exam.duration_line", lang, "Thời gian làm bài: ….. phút"), italic=True)
+        _line(c[1], _t("export.exam.note_line", lang, "(không kể thời gian phát đề)"), italic=True)
+
+        # 3) Dòng thí sinh + Lưu ý (theo mẫu: "Lưu ý:" đậm nghiêng, nội dung nghiêng)
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(8)
-        p.add_run(_t("export.exam.student_line", lang, "Họ và tên thí sinh: ……………………………………  Số báo danh: ……………"))
+        p.paragraph_format.space_before = Pt(16)
+        p.paragraph_format.space_after = Pt(6)
+        p.add_run(_t("export.exam.student_line", lang,
+                     "Họ và tên thí sinh: ……………………………………………………  Số báo danh: ……………"))
         p = doc.add_paragraph()
-        run = p.add_run(_t("export.exam.warning_line", lang, "Lưu ý: Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm."))
-        run.bold = True
+        r1 = p.add_run(_t("export.exam.warning_label", lang, "Lưu ý:"))
+        r1.bold = True
+        r1.italic = True
+        r2 = p.add_run(" " + _t("export.exam.warning_line", lang, "Thí sinh không được sử dụng tài liệu. Giám thị coi thi không giải thích gì thêm."))
+        r2.italic = True
         p.paragraph_format.space_after = Pt(10)
 
     # ------------------------------------------------------------------ #
@@ -406,11 +396,10 @@ class ExamExportService:
             p.paragraph_format.space_after = Pt(2)
             run = p.add_run("Câu %d. " % n)
             run.bold = True
-            p.add_run(stem)
+            self._rich(p, stem)
             pts = self._points_text(q)
             if pts:
                 p.add_run(" (%s)" % pts)
-            p.add_run("")
             self._add_question_image(doc, q)
             intro = doc.add_paragraph(_t("export.exam.tf_intro", self.lang, "Xét tính đúng/sai của các khẳng định sau:"))
             intro.paragraph_format.space_after = Pt(4)
@@ -429,14 +418,9 @@ class ExamExportService:
         mark_false = _t("export.exam.tf_mark_false", self.lang, "Sai")
         for i, s in enumerate(statements):
             cells = table.rows[i + 1].cells
+            # Chỉ in nội dung ý — thí sinh tự đánh Đ/S vào ô (không ghi đáp án
+            # xuống dưới mỗi ý trong phần đề; đáp án nằm ở PHẦN ĐÁP ÁN).
             self._cell_text(cells[0], "%s) %s" % (chr(97 + i), self._strip_stmt_letter(s.get("text"))))
-            # Ghi đáp án của ý ngay dưới nội dung: "Đúng" / "Sai"
-            mark = mark_true if bool(s.get("correct")) else mark_false
-            mp = cells[0].add_paragraph()
-            if math_omml:
-                math_omml.add_rich_runs(mp, mark, bold=True)
-            else:
-                mp.add_run(mark).bold = True
             self._cell_text(cells[1], "", center=True)
             self._cell_text(cells[2], "", center=True)
         # fix widths
