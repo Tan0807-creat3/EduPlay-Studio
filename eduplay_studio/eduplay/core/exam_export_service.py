@@ -235,13 +235,11 @@ class ExamExportService:
         _line(c[0], _t("export.exam.school_line", lang, "TRƯỜNG ……………………"), bold=True)
         _line(c[0], _t("export.exam.pages_note", lang, "(Đề gồm 03 trang)"), italic=True)
 
-        # Phải: ĐỀ KIỂM TRA ………… / NĂM HỌC ……… / Môn: … / Thời gian / (không kể…)
-        _line(c[1], name.upper() if name else _t("export.exam.exam_title", lang, "ĐỀ KIỂM TRA") + " ……………………", bold=True, first=True)
-        try:
-            year = date.today().year
-            year_text = _t("export.exam.year_line", lang, "NĂM HỌC {y1} – {y2}", y1=year, y2=year + 1)
-        except Exception:
-            year_text = "NĂM HỌC ………"
+        # Phải: ĐỀ KIỂM TRA ………… (luôn dùng chữ "ĐỀ KIỂM TRA" + chấm,
+        # KHÔNG lấy tên project — theo đúng ảnh mẫu)
+        _line(c[1], _t("export.exam.exam_title", lang, "ĐỀ KIỂM TRA") + " ……………………", bold=True, first=True)
+        # NĂM HỌC luôn để trống (dấu chấm) như mẫu, không tự điền năm
+        year_text = _t("export.exam.year_line", lang, "NĂM HỌC …………………")
         _line(c[1], year_text, bold=True)
         subject = str(self.project.get("subject") or "").strip() or "………………………………………"
         grade = str(self.project.get("grade") or "").strip() or "……………"
