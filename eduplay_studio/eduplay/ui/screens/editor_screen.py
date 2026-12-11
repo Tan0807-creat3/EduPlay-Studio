@@ -799,6 +799,7 @@ class EditorScreen(QWidget):
                 "preview": "eduplay/resources/icons/screen.png",
                 "web": "eduplay/resources/icons/computer.png",
                 "export": "eduplay/resources/icons/presentation.png",
+                "export_exam": "eduplay/resources/icons/prize.png",
             }.get(str(kind or "").lower())
             if icon_rel:
                 icon_path = materialize_asset_file(icon_rel)
@@ -1059,7 +1060,7 @@ class EditorScreen(QWidget):
             exam_text = "Xuất đề thi"
         self.export_exam_btn = QPushButton(self._button_text(exam_text))
         try:
-            self.export_exam_btn.setIcon(self._header_action_icon("export"))
+            self.export_exam_btn.setIcon(self._header_action_icon("export_exam"))
             self.export_exam_btn.setIconSize(QSize(icon_px, icon_px))
         except Exception:
             pass
