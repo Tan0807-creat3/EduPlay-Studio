@@ -11,6 +11,36 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 > Toàn bộ tính năng liệt kê trong mục [1.0.0] đã được **kiểm chứng lại trực tiếp
 > trên mã nguồn** của bản phát hành.
 
+## [1.0.1] — 2026-12-12
+
+### Thêm mới
+
+**Xuất đề thi (.docx)**
+- Nút **Xuất đề thi** trong trình chỉnh sửa (đặt trước nút Xuất lên web),
+  xuất đề theo mẫu chuẩn `docs/De_kiem_tra_mau_Toan_10.docx`: header
+  "ĐỀ KIỂM TRA / NĂM HỌC", ảnh tự căn chỉnh, không viền bảng.
+- Hỗ trợ đủ 4 dạng câu: trắc nghiệm · điền từ · **Đúng/Sai nhiều ý**
+  (mỗi ý một hàng Đúng/Sai) · tự luận (câu hỏi > 100 ký tự).
+- Luôn có **PHẦN ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM** cho mọi dạng câu; tổng điểm
+  chuẩn hoá tối đa **100 điểm**.
+- Công thức toán chuyển sang **OMML** (công thức gốc của Word) qua
+  `eduplay/core/math_omml.py` — cả trong đề lẫn đáp án.
+- Hiệu ứng loading khi lưu project + thông báo khi lưu xong; sửa lỗi
+  import đề có công thức MathType.
+
+**Add-in PowerPoint v1.0.25**
+- Xem trước game ngay trong **dải trang (thumbnail)** khi chỉnh sửa.
+- **Luôn luôn render** (bỏ điều kiện RAM); qua trang khác chỉ ẩn overlay,
+  quay lại hiện ngay không tải lại; nếu game đang chơi thì tự tải lại
+  đúng 1 lần để về trang có nút bắt đầu.
+- Preload sẵn trang kế trong trình chiếu — chuyển trang không chờ tải.
+- App **tự cài / tự nâng cấp add-in theo phiên bản** khi mở EduPlay Studio.
+
+### Sửa lỗi
+- Dialog gỡ cài đặt bị chữ chồng chữ (TLabel AutoSize + WordWrap).
+- Treo máy khi build MSI (find của Git Bash trong PATH); MSI đóng gói
+  self-contained (EmbedCab).
+
 ## [1.0.0] — Bản chính thức · 2026-11-21
 
 ### Đã có trong bản phát hành (đối chiếu với mã nguồn)

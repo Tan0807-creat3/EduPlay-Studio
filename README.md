@@ -83,7 +83,7 @@ Installer Inno Setup (EN/VI) · Tự kiểm tra cập nhật từ GitHub · Gỡ
 | **Trang chủ** | 3 thẻ hành động (Tạo mới · Chỉnh sửa · Chơi) với glyph `+`/`✎`/`▶`; hover nổi lên 5px với quầng sáng màu; 5 nút nhanh: Tạo mới · Mở gần đây · Import câu hỏi · Chơi dự án gần đây · Chụp ảnh màn hình (thu nhỏ app rồi mở Snipping Tool kiểu Win+Shift+S) |
 | **Duyệt dự án** | Lưới thẻ dự án tự xếp cột theo bề rộng; tìm kiếm tức thì, lọc theo mẫu / tag / "gần đây"; thẻ hiện lên rợp sóng khi vào màn; đổi tên · nhân bản · xóa · gắn tag |
 | **Chơi game** | Chọn dự án → tự dùng `{id}_preview.html`; xem trước ngay trong app bằng Qt WebEngine |
-| **Màn soạn** | 3 panel: danh sách câu hỏi · soạn nội dung · xem trước; nút Lưu · Hoàn tác · Làm lại · Xem trước · Xuất web · Xuất HTML |
+| **Màn soạn** | 3 panel: danh sách câu hỏi · soạn nội dung · xem trước; nút Lưu · Hoàn tác · Làm lại · Xem trước · Xuất web · Xuất HTML · **Xuất đề thi (.docx)** |
 | **Chuyển cảnh & intro** | Fade mượt khi đổi màn; intro mở app: logo nở nhẹ + tiêu đề gradient gõ chữ + danh đề ghi công cuộn (chạy lại được) |
 | **Chat Edubot** | Tin nhắn nổi lên nhẹ; bong "AI đang làm việc" 3 chấm; gạch trạng thái từng bước (xác thực thiết bị → suy nghĩ → thử model → thực thi lệnh); đọc to phản hồi (Google TTS); nhập bằng giọng nói; nút **Đoạn chat mới** (✚) trên header — lưu bộ nhớ cuộc trò chuyện trước như khi tắt app rồi bắt đầu phiên mới |
 | **Trợ giúp** | Dialog 2 khung (mục lục + nội dung) theo chủ đề, 5 ngôn ngữ; `Ctrl+K` mở lệnh nhanh; `Ctrl+T` máy tính |
@@ -100,7 +100,7 @@ Installer Inno Setup (EN/VI) · Tự kiểm tra cập nhật từ GitHub · Gỡ
 | **Chống trùng câu hỏi** | Chuẩn hóa & so khớp khi thêm/sửa; lệnh `REMOVE_DUPLICATES` qua AI |
 | **Cấu hình trò chơi** | Thời gian/câu, điểm, trộn câu, giải thích, chế độ thi, nhạc... áp dụng cho bài tạo mới |
 | **Nhập câu hỏi** | `.docx` / `.doc` / `.pdf` / `.xlsx` / `.txt` + tải mẫu nhập từ Cài đặt |
-| **Xuất bản** | HTML5 single-file offline (bundle toàn bộ assets) · Xuất web Firebase (link công khai ~15 ngày, xuất lại ghi đè) · Quản lý link đã xuất trong app |
+| **Xuất bản** | HTML5 single-file offline (bundle toàn bộ assets) · Xuất web Firebase (link công khai ~15 ngày, xuất lại ghi đè) · Quản lý link đã xuất trong app · **Xuất đề thi Word (.docx)** theo mẫu chuẩn (trắc nghiệm · điền từ · Đúng/Sai nhiều ý · tự luận) kèm **PHẦN ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM**, công thức toán dạng OMML, tổng điểm chuẩn hoá tối đa 100 |
 | **Thử nghiệm đáp án** | Millionaire có 3 quyền cứu trợ: 50:50 · Gọi điện · Hỏi khán giả |
 
 ### 🤖 Edubot (AI)
