@@ -1,0 +1,1114 @@
+NHUNG CAI DUOC THEM/SUA TRONG PHIEN LAM VIEC NAY (EduPlay Studio)
+===============================================================================
+
+A. CHONG CRASH BAN EXE (dist/EduPlayStudio.exe mo len tu tat)
+--------------------------------------------------------------
+- Nguyen nhan chinh: exe build voi --windows-console-mode=disable nen khong
+  co console (sys.stdout = None), ma code goi print() khap noi -> print()
+  dau tien nem RuntimeError va app chet ngay lap tuc.
+- eduplay_studio/app.py:
+  + Tu thay stdout/stderr hong bang null-stream chiu loi.
+  + Cai sys.excepthook + threading.excepthook + faulthandler, ghi moi loi
+    khong bat duoc ra %LOCALAPPDATA%\EduPlayStudio\logs\crash.log
+    (kem file crash-NGAY.log).
+  + Boc main() de khi crash khoi dong thi hien hop thoai bao loi + duong
+    dan log thay vi tat im lang.
+- eduplay/core/asset_loader.py: nhan dien Nuitka frozen (sys.__compiled__
+  + ten exe) thay vi chi sys.frozen -> load resource dung thu muc exe.
+- build_release.bat: them huong dan mo crash.log khi exe tu tat.
+
+B. XUAT LEN WEB NHAN DIEN THEO MAY (khong ghi de len may khac)
+---------------------------------------------------------------
+- Moi may co device-id on dinh (node + user + MAC hash).
+- eduplay/core/export_service.py:
+  + _get_publish_device_id(), _get_publish_device_name().
+  + _fetch_published_game_meta(): doc entry /games/{key} dang co.
+  + _resolve_publish_key(): cung may publish lai -> ghi de dung key cu,
+    tra link cu (ke ca entry doi cu chua co owner nho uuid trong
+    project_id); ten da thuoc may khac -> tao key moi "ten-xxxxxx"
+    (suffix on dinh theo may+project, publish lai van 1 link), tuyet doi
+    khong ghi de; project moi duoc slug ten sach-dep.
+  + Tra ve (key, info) voi reused/conflict/base_slug; publish_to_firebase
+    luu owner_device_id/owner_device_name/owner_project_id vao meta va
+    tra them key_reused/name_conflict/base_slug.
+  + Them DATABASE_URL, PUBLISH_TTL_DAYS (=15), list_published_games(),
+    renew_published_game(), delete_published_game().
+  + scripts/publish_templates.py: seed template dung chung giu hanh vi
+    ghi de (allow_overwrite=True).
+- Dialog publish (main_window): hien dong giai thich khi phai tao link
+  rieng do ten da bi may khac giu.
+
+C. KHONG CHO 2 PROJECT TRUNG TEN TREN 1 MAY
+-------------------------------------------
+- project_manager: normalize_project_name(), is_project_name_taken(),
+  ensure_unique_project_name(); create_project() mac dinh nem ValueError
+  khi trung (on_duplicate="suffix" cho luong tu dong: AI, import,
+  nhan ban -> tu thanh "Ten (2)"); duplicate_project() ten duy nhat.
+- Chan o form tao moi, doi ten (browser), lenh AI RENAME_PROJECT; import
+  file tu doi ten + thong bao.
+
+D. QUAN LY LINK DA XUAT BAN
+---------------------------
+- Dialog moi eduplay/ui/widgets/published_links_dialog.py: liet ke link
+  cua may nay (loc owner_device_id), hien so ngay con lai/han, nut
+  Copy / Mo / Gia han (+15 ngay) / Xoa (co xac nhan), co theme dark/light.
+- Nut "Links" moi tren header man hinh Duyet du an.
+
+E. QUET TRUNG TEN CU LUC MO APP
+-------------------------------
+- MainWindow.maybe_warn_duplicate_project_names() + goi trong app.py sau
+  khi hien cua so: canh bao 1 lan, chi hien lai khi danh sach doi.
+
+F. TEN MAY + NUT MO LOG TRONG SETTINGS
+--------------------------------------
+- SettingsManager.get_device_name()/set_device_name() (mac dinh = ten may
+  Windows); luu vao meta moi lan publish.
+- Tab General them nhom "Thiet bi": o nhap ten may + nut "Mo thu muc log".
+
+G. UNDO/REDO TRONG EDITOR
+-------------------------
+- ProjectManager: stack snapshot questions (toi da 50 buoc): _push_undo(),
+  push_undo_snapshot(), undo(), redo(), can_undo()/can_redo(),
+  clear_history(); moc vao add/update/delete/duplicate (bo qua buoc thua).
+- EditorScreen (ca 3 editor ke thua): nut ↩ ↪ tren header + Ctrl+Z /
+  Ctrl+Y / Ctrl+Shift+Z; tu refresh trang thai; undo ca sua noi dung
+  roi Luu.
+
+H. SUA LOI MAT STYLE GAME (template quiz)
+-----------------------------------------
+- .intro-card{ bi lap 2 lan trong CSS template lam chet CSS phia sau
+  (nut dap an trong suot, HUD vo layout, man hinh ket thuc/lightbox loi
+  ra). Da xoa dong thua; kiem tra can bang brace ca 3 loai game.
+- Them test hoi quy tests/test_export_css_balance.py.
+
+I. I18N DU 5 NGON NGU + THEME
+-----------------------------
+- Quet 545 key I18n.t(): du 100% en/vi/fr/es/de.
+- Them 36 key moi x 5 ngon ngu (links.*, browser.links,
+  browser.import_renamed, settings.device/device_name/device_hint/
+  open_log_folder, project.duplicate_*/dup_scan_*, publish.conflict_note,
+  editor.undo_tip/redo_tip) + thay text cung bang key o 7 cho.
+- Dialog Links co stylesheet dark/light; nut undo/redo doi mau theo theme.
+
+J. TEST
+-------
+- Moi: tests/test_undo_redo_and_links.py (10 test: undo/redo, trung ten,
+  resolver key, list/renew/delete, device name, i18n keys).
+- Moi: tests/test_export_css_balance.py (2 test).
+- Sua hygiene test_duplicate_project_and_question.py (mock export tranh
+  race thread preview nen khi don thu muc tam).
+- Ket qua: 109 test lien quan PASS; suite san cua repo (80 test) PASS;
+  smoke UI headless 20/20 PASS (dialog Links list/renew/delete, Settings
+  luu ten may, nut Links, undo/redo tren editor that).
+
+CAN LAM SAU KHI NHAN BAN NAY: build lai exe bang build_release.bat roi
+mo game kiem tra style; publish lai cac link cu (cung may se giu link cu).
+
+===============================================================================
+PHIEN 2 (6 muc duoc chon)
+===============================================================================
+
+K. TU GIA HAN LINK SAP HET HAN
+------------------------------
+- ExportService.auto_renew_soon_expiring(): liet ke link cua may, gia han
+  cai nao con <3 ngay (ke ca vua het han nhung van con tren server), toi
+  da 20 link/lan, khong bao gio nem.
+- MainWindow.auto_renew_expiring_links() chay nen luc mo app (qua
+  _run_background_task, khong chan UI); chi hien thong bao khi co link
+  duoc gia han (publish.autorenew_title/message).
+- i18n: publish.autorenew_title/message x 5 ngon ngu.
+
+L. BACKUP XOAY VONG FILE .EDUPLAY
+---------------------------------
+- ProjectManager.save_project(): truoc khi ghi de, copy ban hien tai vao
+  <project>/backups/<id>_YYYYMMDD_HHMMSS.eduplay; throttle 10 phut/project;
+  giu 5 ban moi nhat, tu xoa ban cu.
+- load_project(): file chinh loi -> tu khoi phuc tu backup moi nhat hop le,
+  nap vao current, ghi nhan _last_restore_info.
+- get_all_projects(): file loi duoc khoi phuc am tham roi moi dua vao danh
+  sach; ten gom vao pop_restored_names().
+- UI: MainWindow._maybe_notify_backup_restore() (moi duong mo project),
+  browser load_projects (quet danh sach) -> canh bao + notification 1 lan.
+- i18n: project.backup_restored_title/message/list x 5 ngon ngu.
+
+M. TRANG WEB THAN THIEN KHI MAT LINK
+------------------------------------
+- firebase_viewer.html: them renderMissingPage() + prettyNameFromSlug() +
+  bang chu vi/en/fr/es/de theo ngon ngu trinh duyet.
+- Het han (qua expires_at) -> the hien "Link da het han" + ten bai that;
+  khong tim thay -> "Khong tim thay bai" + ten doan tu slug; ca 2 hien link,
+  nut Copy link, nut Thu lai, dong huong dan gui link cho nguoi tao de nho
+  gia han. Kiem tra cu phap JS bang node: OK.
+- LUU Y: file nay nam tren Firebase Hosting, sua source chua du -> can
+  chay lai deploy hosting (deploy_firebase_hosting.py + firebase deploy)
+  de len production.
+
+N. DIALOG XAC NHAN TRUOC KHI PUBLISH
+------------------------------------
+- handle_publish_web tach 2 phase: phase 1 (nen) export HTML + tinh tom tat
+  (so cau, dung luong, resolve truoc link se dung); phase 2 upload.
+- MainWindow._confirm_publish(): dialog themed dark/light hien ten bai, so
+  cau, dung luong, link se dung, trang thai (ghi de link cu / tao link moi /
+  ten bi may khac giu / khong kiem tra duoc), ghi chu han 15 ngay + tu gia
+  han; nut Xuat ban/Huy. Huy thi xoa file tam, khong upload.
+- i18n: publish.confirm_title/confirm_ok/row_name/row_questions/row_size/
+  row_link/row_status/status_overwrite/status_new/status_conflict/
+  status_unknown/expiry_note x 5 ngon ngu.
+
+O. DIALOG LINKS: COT MAY + TIM KIEM
+-----------------------------------
+- Them cot "May" (owner_device_name, fallback id rut gon) + o tim kiem loc
+  theo ten/link/may/key; style QLineEdit theo theme.
+- i18n: links.col_machine, links.search_placeholder x 5 ngon ngu.
+
+P. UNDO MO RONG (rename + game config)
+--------------------------------------
+- Snapshot undo doi sang full-state {questions, game_config, name,
+  description} (deepcopy day du, khong mat media base64); gioi han 30 buoc,
+  bo qua buoc trung.
+- Moi: push_undo_state(), rename_project() (kiem tra trung + undo duoc),
+  update_game_config() tu push.
+- Editor _apply_game_config_to_project() push truoc khi tron config;
+  browser doi ten + AI UPDATE_PROJECT doi sang dung rename/push (moi lan
+  sua AI chi 1 buoc undo).
+- Test: tests/test_session6_features.py (14 test: auto-renew, backup
+  ghi/xoay/khoi phuc, undo rename/config, confirm dialog accept/reject/
+  conflict, cot may + tim kiem, viewer, i18n keys moi).
+- Ket qua vong nay: 186/186 test PASS (gom ca test cu).
+
+===============================================================================
+PHIEN 3: BO NHO AI VIET LAI TRIET DE
+===============================================================================
+- LONG-TERM (profile, toi da 800 ky tu): CHI dac diem nguoi dung (ten,
+  tuoi, vai tro, so thich, phong cach...), ngan gon dang "a | b | c".
+  KHONG ghi chi tiet da lam/chua lam gi. Trich bang menh de: tach tin
+  thanh menh de, giu menh de co tin hieu profile, loai menh de task
+  (vd "toi la giao vien, hay tao 5 cau hoi" -> chi giu "toi la giao vien").
+  Bo sung pattern ten/tuoi 5 ngon ngu ("toi ten X", "my name's X",
+  "j'ai N ans", "tengo N años"...).
+- SESSION (ngan han): 5 tin nhan NGUOI DUNG gan nhat, KHONG tinh tin AI
+  (tin AI/system khong luu nua). Trong phien khong tu tom tat.
+- end_session(): tom tat session vao profile TRUOC (dedup, cat 800 ky tu),
+  roi xoa sach session, luu file. closeEvent goi end_session().
+- Tuong thich: giu API cu (add_message/add_user_message/add_ai_message
+  no-op, get_recent/get_summary/get_context_for_ai, _summarize_into_memory,
+  payload van co key "summary"/"recent"); file cu tu migrate (summary loc
+  rac, recent cu chi lay tin user).
+- Test: them 6 test moi vao tests/test_memory_manager.py (session user-only,
+  cap 5 tin, end_session tom tat truoc xoa sau, loc menh de task, dong 2 lan
+  khong trung, migrate file cu). Ket qua: 12/12 PASS.
+- GHI NHAN: test_ai_gateway_device_auth.test_chat_messages_retries_while_
+  server_is_waking_up dang FAIL san (thieu chu "khoi dong" trong progress),
+  do diff ai_service.py co san truoc phien nay, khong lien quan memory.
+
+===============================================================================
+PHIEN 4: DEP + HOVER + CRASH PUBLISH + RESET AI
+===============================================================================
+- Chuan doan crash khi publish (log thay worker phase-2 chet sau progress
+  cuoi ma khong kip finished): them breadcrumb _run_log() ghi moi buoc ra
+  %LOCALAPPDATA%/EduPlayStudio/logs/run.log (tu xoay 512KB); worker ghi
+  start/finish/emit + traceback loi; _finalize ghi loi on_finished.
+- Tach cleanup_firebase_old ra khoi worker upload: hien dialog link truoc,
+  cleanup chay fire-and-forget sau (duong gang nhe hon, thay link nhanh hon).
+- Khoa thread-safe cho firebase_admin.initialize_app (_firebase_ensure_app,
+  dung o ca 5 cho init) vi phase preview + upload chay 2 thread khac nhau.
+- LAN SAU NEU CON CRASH: mo run.log + crash.log xem dong cuoi de biet chet
+  o buoc nao (upload begin/returned, cleanup begin/done, worker emit...).
+- Redesign dialog xac nhan xuat ban: header band + badge, the trang thai
+  mau theo loai (ghi de xanh la / link moi xanh duong / link rieng cam /
+  xam), o link + nut Copy (doi dau ✓ 1.2s), footer dep, hover day du.
+- Fix hover nut moi: selector QPushButton:hover:!disabled khong ton tai
+  trong Qt (rule bi drop) -> doi sang :hover o ca 2 theme nut undo/redo.
+- tools/reset_ai_state.py (moi): xoa ai_memory.json (APPDATA + Documents),
+  ai_proxy_token.txt, key ai_memory + device_auth trong settings.json (giu
+  cau hinh server + api key tu nhap). DA CHAY tren may: xoa 3 file + reset
+  settings de test lai tu dau.
+- Test: 81/81 PASS (session6, publish, undo/redo, memory, editor, quick).
+
+===============================================================================
+PHIEN 5: DIEU TRA CRASH SAU PUBLISH (log moi cho thay worker upload finish
+nhung worker cleanup vua started thi chet -> tinh nghi cleanup) + REDESIGN
+===============================================================================
+- Them cong tac EDUPLAY_SKIP_CLEANUP=1 de bo qua cleanup (chan doan).
+- Redesign dialog xac nhan: header band + badge, pill trang thai mau,
+  o link + nut Copy, footer dep, hover day du.
+- Fix hover: selector :hover:!disabled khong ton tai trong Qt -> :hover.
+
+===============================================================================
+PHIEN 6: FIX DIALOG LINKS 401 (Firebase chan doc nan danh) + RESET AI DA CHAY
+===============================================================================
+- tools/reset_ai_state.py (moi): xoa ai_memory.json (APPDATA + Documents),
+  ai_proxy_token.txt, key ai_memory + device_auth trong settings.json (giu
+  cau hinh server + api key tu nhap). DA CHAY tren may: xoa 3 file + reset.
+- Nguyen nhan dialog Links trang: Firebase bat xac thuc doc (REST tran tra
+  401), trong khi publish dung Admin SDK nen van duoc. Sua
+  list/renew/delete uu tien Admin SDK (_admin_db_reference, lock
+  thread-safe), fallback REST + thong bao ro neu 401/403.
+- Test: 36/36 PASS + them test Admin-first.
+
+===============================================================================
+PHIEN 8: LUOI CHONG CRASH TOAN DIEN + POLISH GIAO DIEN
+===============================================================================
+- EduPlayApp.notify() catch-all: moi exception trong slot/event Qt deu ghi
+  crash.log, app chay tiep (dung QApplication.notify tuong minh, khong dung
+  super() de tranh loi __class__ cell). Them sys.unraisablehook.
+- AI loi luc khoi dong KHONG exit(1) nua: canh bao roi van mo app offline
+  (Edubot tu bao chua san sang; main_window da co duong lui san).
+- Audit: sys.exit con lai chi trong template game Pygame sinh ra + tien
+  trinh preview con (QProcess rieng) -> an toan; thread/initializer Firebase
+  da lock; dialog chay main-thread.
+- Font app: Times New Roman 13 -> Segoe UI 11 (hop theme QSS san).
+- Quet chet 14 selector stylesheet vo hieu: :hover:!disabled (nut undo/redo),
+  :hover:!selected (dropdown, tab, list khap app + ca 2 file theme QSS) ->
+  ve :hover/:enabled hop le (hover lai co tac dung).
+- Pressed cho nut chinh: header editor (luu/xem/truoc/web/html/undo/redo),
+  header browser (quay lai/nhap/lam moi/links), 3 nut card trang chu,
+  dialog xac nhan/links/help + dialog doi ten/the/xoa, focus vien tim cho
+  o nhap. Card trang chu hover them nen sang.
+- Test moi tests/test_crash_safety.py (notify bat loi + ghi log, khong exit
+  khi AI loi, run.log xoay file). Ket qua: 204/204 PASS.
+
+===============================================================================
+PHIEN 7: CAP NHAT TRO GIUP + MUC MEO MOI
+===============================================================================
+- Dialog Tro giup co muc thu 7 "Meo" (icon 💡), noi dung 7 meo an/tinh nang
+  it nguoi biet: phim tat undo/redo/tim nhanh, link tu gia han + quan ly
+  Links, backup tu khoi phuc, ten duy nhat, xem nhanh vs xem truoc, nhap
+  Word/Excel, tri nho Edubot, crash.log.
+- Sua doan loi thoi trong Xem truoc & Xuat (bao ghi de link cu): viet lai
+  phan xuat web (bang xac nhan, ghi de cung may vs link rieng may khac,
+  han 15 ngay + tu gia han, muc Links, trang het han than thien).
+- Tao du an: them Phan 3 (ten duy nhat, undo Ctrl+Z/Y, backup tu dong).
+- Edubot: them Phan 3 (tri nho dai han theo dac diem + theo phien 5 tin,
+  dong app la tom tat roi xoa, lenh "xoa bo nho").
+- Tong quan: them the "Nhung diem moi can biet".
+- Tat ca du 5 ngon ngu (en/vi/fr/es/de); test hoi quy: keys + noi dung
+  + render dialog du 7 muc (16/16 PASS).
+
+===============================================================================
+PHIEN 9: TIM RA NGUYEN NHAN CRASH THAT + XOA 2 LOI HOI QUY
+===============================================================================
+- Crash "Tcl_AsyncDelete: async handler deleted by the wrong thread" (app
+  tat ngay sau khi xuat xong) DA TIM RA GOC R:
+  * Splash khoi dong chay Tk tren 1 thread daemon (de hien som truoc khi
+    import PySide6 nang).
+  * _play_finish() goi root.quit() BEN TRONG after-callback cua Tk.
+  * Tk_Quit() goi tu timer callback tren thread KHONG phai main lam Tcl mat
+    rang async handler -> khi process tat, Tk in loi nay roi abort (0x80000003).
+  * Da co bien the: chi duong co finish() la hong; duong atexit (abort) thi
+    an toan -> chung to loi nam dung choi).
+- Cach sua (giu nguyen hien thi som):
+  1. Bo root.quit() khoi _play_finish; chi return. Pump het len reschedule
+     nen Tk mainloop tu thoat binh thuong, roi finally cua thread splash
+     moi destroy root tren DUNG thread do.
+  2. Them _abort_and_join() + atexit: neu app ket thuc khong di qua finish(),
+     yeu thread splash dung vong lap va destroy root truoc khi interpreter tat.
+  3. Bo fallback tkinter Tk() trong main() cua app.py: tao them Tk root o
+     main thread khi thread splash con song cung gay loi nay.
+- LUA CHON THU NGHIEM (de khong doan): Tk o thread phu + quit() trong
+  after-callback = hong; bo quit(), chi de mainloop tu thoat = sach.
+  Cai dat khac (defer root.update(), bo progressbar, bo logo) deu vo hai.
+- AI: nhanh "server dang khoi dong" bi thieu o nhanh retry cua chat (chi
+  register path co bao). Da bo sung -> het 4s im lang khi server thuc day.
+- Test cu: tests/test_crash_safety.py them 3 test chay SUBPROCESS kiểm tra
+  process thoat sach (returncode 0, khong co Tcl_AsyncDelete) cho ca 3 duong
+  finish / hide-reshow-finish / khong finish.
+- Test ho i quy (2 loi co san tu truoc, khong do thay doi nay):
+  + test_auto_points: chon cau da co chu dich bo rebalance+save de fix loi
+    nhay sai cau (Q10 -> Q9). Test cu yeu cau hanh vi da bi bo, nen viet lai:
+    chon cau khong doi diem/khong save, va them 2 test cho _rebalance_project
+    _question_points (chia deu 100/3 = 34/33/33; auto_points off = no-op).
+  + test_ai_gateway: xem muc AI o tren.
+- KET QUA: chay day du 350/350 PASS, process exit 0, het Tcl_AsyncDelete.
+
+===============================================================================
+PHIEN 10: SUA ICON O VUONG + NEN CHU KHONG DOI THEO HOVER
+===============================================================================
+- Icon "▯" truoc tieu de Trợ giúp: 7 muc dung emoji (🧭🖥️📁🤖🚀📊💡) de
+  TRUC TIEP trong text cua QListWidgetItem. Font app dang dung la
+  "Times New Roman" (mac dinh settings) khong co glyph emoji va Qt khong
+  fallback khi stylesheet ep font-weight:700 -> hien o vuong.
+- Sửa: vẽ emoji ra pixmap/icon voi font rieng "Segoe UI Emoji" (dung dung
+  cach app.py da lam cho nut ?/banh rang) thay vi de trong text.
+  + icon_factory.py: them build_emoji_icon(text, color, size, font_family)
+    co fallback Segoe UI Emoji -> Segoe UI Symbol -> Segoe UI.
+  + main_window.py: nav item chi con text, icon set bang item.setIcon();
+    tieu de ben phai lay pixmap cung ham.
+  + 2 nut "⬇️ Mẫu DOCX / Mẫu Excel" cung bi o vuong (i18n chua co key ->
+    dung fallback co emoji): bo emoji khoi text, gan icon vector.
+- Hover card trang chu khong "boc" nen cua chu: #card-description to nen
+  card_bg nen khi hover card doi nen mau, khoang mo ta van giu nen cu ->
+  loi o giua. Da doi #card-description sang background transparent (nghi
+  trang chu phai nen nen, nen nghi khong doi gi, hover la doi deu).
+- GHI CHU FONT: app hien dung font serif vi settings_manager.py dat mac
+  dinh font_family = "Times New Roman" va _apply_global_accessibility_font()
+  dung gia tri do de len font app. Chua doi (doi se doi toan bo nhin app) -
+  doi Settings > Font Family sang "Segoe UI" neu muon sans-serif.
+- Test moi: muc tro giup khong con emoji trong text va phai co icon that.
+- Ket qua: 351/351 PASS.
+
+===============================================================================
+PHIEN 11: VANG O VUONG LAN 2 - EMOJI TRONG NOI DUNG + TIEU DE MAT CHU
+===============================================================================
+- Danh sach muc (trai) da hien icon emoji mau dung. Con 2 loi:
+  1. Emoji nam TRONG NOI DUNG HTML (i18n help.sections.*.content vd "📥 Nhap
+     lieu nhanh", "💬 Khi app tat dot ngot") do QTextBrowser ve bang font dang
+     dung (Times New Roman) -> khong co glyph -> o vuong.
+     Sua: stylesheet QTextBrowser ghep chuoi font
+     "<font dang dung>, 'Segoe UI Emoji', 'Segoe UI Symbol', 'Segoe UI', sans-serif"
+     de Qt tu fallback sang font co glyph cho ky tu emoji.
+  2. Tieu de ben phai mat chu: QLabel.setPixmap() XOA text cua QLabel, nen chi
+     con icon. (Loi do chinh ta moi lam khi gan icon.)
+     Sua: tach thanh widget QWidget + QHBoxLayout gom 1 QLabel icon + 1 QLabel
+     chu, khong dung setPixmap tren QLabel chu.
+- Test moi: bat dialog that (mock QDialog.exec de lay instance) va assert
+  tieu de van con chu "Tổng quan"/"Mẹo"/"Edubot (AI)".
+- Ket qua: 352/352 PASS.
+
+===============================================================================
+PHIEN 12: LAM LAI TOAN BO TRO GIUP + BAT O VUONG LAN CUOI
+===============================================================================
+- O vuong con lai: ky tu U+1F6DF (RING BUOY) trong tieu de "Khi app tat dot
+  ngot". Segoe UI Emoji cua Windows THIEU glyph nay (cac emoji khac trong cung
+  noi dung van hien binh) -> thay bang ⚠. Da kiem tra ca 5 ngon ngu.
+- VAY TAI LIEU DOC NHU LOG GHI THAY DOI. Nguyen nhan:
+  1. Moi muc lap lai khoi "Phan 1 - Gioi thieu" / "Phan 2 - Huong dan chi
+     tiet" / "Phan 3 - Tinh nang nang cao" (52 tieu de rong trong tieng Viet).
+  2. Danh sach muc lay theo TINH NANG, khong theo VIEC nguoi dung lam.
+  3. Mau hex hardcode trong HTML (21 mau) -> chet khi len theme toi.
+  4. Emoji bi lap ("💡 📌", "📂 📌") 19 cho.
+- Da sua (scripts/refresh_help_content.py chay lai duoc):
+  + Bo "Phan N — ..." thua, bo tieu de rong, gop emoji trung.
+  + Doi 21 mau hex -> token {{fg}} {{muted}} {{surface_ok}} {{accent}}...
+    va doi runtime theo theme trong show_help() (help_palette). Noi dung bay
+    hien dung o ca theme sang va toi.
+  + Doi bo cuc: 7 muc "tinh dang co gi" -> 12 muc theo CONG VIEC, co nhom:
+      * Bắt đầu        : Bắt đầu nhanh
+      * Soạn & nhập câu: Soạn câu hỏi, Nhập câu hỏi, Thư viện Media
+      * Quản lý dự án : Duyệt dự án
+      * Chơi thử & chia sẻ: Xem trước & Chơi, Xuất bản, Tiện ích PowerPoint
+      * Thêm           : Edubot, Cài đặt, Phím tắt, Xử lý sự cố
+    Nhom la dong khong chon duoc (NoItemFlags), danh sach mo moc vao muc
+    "Bắt đầu nhanh".
+  + Muc "Mẹo" (ghi chu thay doi) bi lo khoi danh sach; noi dung rat vay
+    chuyen sang dung muc rieng.
+- Test moi: 12 muc that + >=4 nhom; nhom phai co nhan i18n that; noi dung
+  khong con tieu de rong; khong con hex hardcode; khong dung emoji thieu glyph.
+- Ket qua: 356/356 PASS.
+
+===============================================================================
+PHIEN 13: PHAN BIET DONG NHOM VOI DONG MUC TRONG TRO GIUP
+===============================================================================
+- Nguyen nhan nhom khong doi kieu muc: Qt KHONG ho tro property selector cho
+  tung item cua QListWidget trong stylesheet. Rule
+  `QListWidget::item[groupHeader="true"]` bi bo qua nen nhom van ve dung
+  the o cua muc (co nen, co vien, cung co ch).
+- Sua bang delegate tu ve (khong phai stylesheet):
+  + File moi eduplay/ui/widgets/help_nav_delegate.py (HelpNavDelegate).
+  + Dong nhom: chu nho in HOA, mau accent, giam 1pt, letter-spacing, KHONG
+    khung/nen, them duong gach ngan duoi; cao hon dong muc.
+  + Dong muc: giao cho super().paint() ve binh thuong the QSS hien tai.
+  + Nhom luon khong chon duoc (NoItemFlags) va data role rieng GROUP_ROLE.
+  + Tat cuon ngang cua danh sach muc (khong can, gay thanh den).
+- Kiem chung bang MAT: them scripts/render_help_dialog.py chay offscreen,
+  grab() hop thoai roi luu PNG (light/toi) de so bang mat thay vi doan.
+- Test moi: danh sach phai dung HelpNavDelegate va dong nhom cao hon dong muc.
+- Ket qua: 357/357 PASS.
+
+===============================================================================
+PHIEN 14: KIEM CHUNG HUONG DAN + BO SAI + TAI LIEU .MD + BO TK KHOI SPLASH
+===============================================================================
+A. KIEM CHUNG NOI DUNG HUONG DAN SOI CODE (scripts/fix_help_accuracy.py)
+- Tim ra cac tuyen bo SAI:
+  1. "Ctrl+S - Luu": app KHONG gan phim nay (chi gan Ctrl+K, Ctrl+T,
+     Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z). -> xoa, bo sung nhom undo/redo that.
+  2. "Bam Esc de thoat choi toan man hinh": app khong bat Esc o player
+     (chi screenshot_overlay bat). -> xoa.
+  3. "Xuat EXE/Native": chi co handler o editor_screen + nut trong panel
+     `_simple` KHONG duoc dung -> khong co nut nao mo ra. -> xoa khoi ca
+     5 ngon ngu (ke ca muc an).
+  4. F5 / Shift+F5 la phim cua POWERPOINT, khong phai cua app -> ghi ro.
+  5. Nhap .txt: hop thoai chon file hua .txt nhung import_service bo qua
+     (raise unsupported) -> DA SUA CODE them route .txt vao dispatcher.
+  6. Nhap .pdf: co that nhung chua duoc ghi -> bo sung vao tai lieu.
+  7. Ten nut sai so voi hien thi that: "Xuat HTML" -> "Xuat noi bo (HTML)";
+     "+ Them" -> "Them cau hoi"; "Xem nhanh (con mat)" -> "Xem cau chon";
+     "bam Luu" -> "Luu cau hoi".
+- DA KIEM CHUNG DUNG: so loai cau hoi (5, khop combobox editor_center_panel),
+  TTL link 15 ngay (PUBLISH_TTL_DAYS), email ho tro, ten nut Ribbon
+  "HTML Frame" (dung nhu tai lieu), so lenh Edubot (89 alias -> "50+ việc"
+  dung), tri nho 5 tin nhung phien.
+- Test moi tests/test_help_truthfulness.py (9 test): chan ghi phim khong gan,
+  chan quang ca EXE, chan Esc, kiem TTL + dinh dang nhap + so loai cau hoi
+  khop code. Loi doc ~ nua giup se FAIL neu tai lieu lech code.
+
+B. SPLASH: BO SAI -> HOAN NGUYEN GIAO DIEN GOC
+- Da viet lai splash bang Win32 GDI (ctypes) de loai bo Tk. Hinh anh tren
+  may THAT lai rat xau, khac het phong cach giao dien, va bi chan de gia dien
+  cua app. -> HOAN NGUYEN ve ban Tk goc (giao dien nhu cu).
+- Giu nguyong 2 lop an toan da them (khong lam doi hinh thuc):
+  1. _play_finish() khong goi root.quit() (goc Tcl_AsyncDelete + abort).
+  2. _abort_and_join() + atexit de splash luon ket thuc tren dung thread.
+- BANG CHUNG: voi Tk goc + 2 lop an toan + ban va test_zz_teardown.py, ca
+  suite thoat sach: 368/368 PASS va EXIT=0 on dinh 3/3 lan.
+  => Crash khi thoat KHONG den tu giao dien splash ma den tu viec widget Qt
+  bi pha sau khi QApplication da chet; ban va test teardown moi la fix dung.
+- Test them: test_splash_never_calls_quit_inside_timer_callback dung ast de
+  cam lenh root.quit() trong code (docstring/comment khong anh huong).
+
+C. LOI CRASH KHI TEST SUITE TAT (khong phai cua app)
+- Ca 350+ test PASS nhung process chet 0xC0000005 dung luc interpreter tat:
+  nhieu test tao widget Qt roi khong huy, bi pha sau khi QApplication
+  chet. Chay tung nua deu OK -> chi can gop nhieu widget la lo.
+- Fix: tests/test_zz_teardown.py (chay cuoi cung theo ten 'zz') huy top-level
+  widget + xu ly DeferredDelete + gc.collect() truoc khi interpreter tat.
+- Ket qua: 368/368 PASS, EXIT=0 oan dinh.
+
+D. CAI TAT LIEU .MD
+- README: bo "Groq API / GROQ_API_KEY" (code da khong doc bien nay, AI di
+  qua gateway tu dang ky thiet bi) -> muc "Ket noi AI (khong can key)"; bo
+  muc Xuat Native/PyGame; them muc Xuat link web; sua 5 loai game; xoa meo
+  "F5 preview" (F5 khong gan trong app); xoa lien ket USER_GUIDE.md
+  (file khong ton tai) -> tro ve Tro giup trong app.
+- INSTALLATION: bo USER_GUIDE, bo phan key Groq, them trang thai server AI,
+  sua duong dan %LOCALAPPDATA%\EduPlayStudio, sua email ho tro.
+- SECURITY + TERMS OF USE: email `eduplay.line@hotmail.com` -> sai so voi
+  code (`support@eduplay-studio.io.vn`); them vi tri log that.
+- CHANGELOG: bo Native/PyGame + Groq API key, them import .pdf/.txt, undo/
+  redo, tro giup 5 ngon ngu, log chan crash; ghi ro EXE chua co nut.
+- ROADMAP: bo "Undo/redo 1.1" (da co o 1.0), them "mo lai nut Xuat EXE".
+- CONTRIBUTING: them muc Chay test (lenh unittest that, khong pytest),
+  quy tac i18n 5 ngon ngu + token mau + cam emoji thieu glyph, quy tac
+  "doi nhan/phim/tinh nang thi phai sua ca i18n va .md".
+- ppt_vsto_addin/README: them cau truc 3 project, lenh test xUnit, xac nhan
+  nut Ribbon "HTML Frame".
+
+===============================================================================
+PHIEN 15: SUA LAI KY TU RAC "[ó] 3 cách" TRONG TRO GIUP
+===============================================================================
+- Loi do TOI: trong scripts/fix_help_accuracy.py, phan thay the cua re.sub
+  la CHUOI LITERAL. Tôi viết "[âa]", "[êe]", "[ỏi]"... o phan thay the nen no
+  bi ghi thang vao noi dung -> man hinh hien "C[ó] 3 cách", "Th[êe]m c[âa]u
+  h[ỏi]", "b[ấa]m"...
+- Da sua: doi phan thay the sang KY TU THAT (chi dung [...] o phan MAU), va
+  them ARTIFACT_FIX de quet don cac ky tu rac da ghi nham (ke ca dang khong
+  dong ngoac "h[ỏi" do regex goc thieu dau "]").
+- Kiem tra: quet ca 5 ngon ngu, khong con ky tu rac nao (chi con "[...]" va
+  "[x+1]" la noi dung that).
+- Test moi test_help_content_has_no_broken_letters: quet noi dung help moi
+  ngon ngu, chan ca "ngoac rac" va "ngoac khong dong".
+- Ket qua: 369/369 PASS, EXIT=0 (chay lai 3 lan deu xanh).
+- GHI NHAN (chua sua, vi la loi tu Phien 7): 2 muc "Bắt đầu nhanh" va "Soạn
+  câu hỏi" trong FR/ES/DE van chua noi dung tieng Viet.
+
+===============================================================================
+PHIEN 16: DICH LAI 2 MUC + KIEM CHUNG TOAN BO NOI DUNG
+===============================================================================
+- Da dich 2 muc con sot tieng Viet sang fr/es/de:
+  "Bắt đầu nhanh" va "Soạn câu hỏi" (scripts/translate_help_sections.py).
+  Cach dich: thay THEO THU TU cac nut chu trong HTML goc -> giu nguyen 100%
+  the/bang/token mau, khong sinh HTML hong.
+- Script audit_help_language.py: quet key help.* cua 4 ngon ngu, tim cum
+  chua dich/con ngon ngu Viet. Hoan tat sau khi sua.
+- KIEM CHUNG SAI MOT LOI NUA VEXCEL:
+  * Help/tai lieu noi "Excel co them cot Loai cau hoi" -> SAI.
+    _create_sample_xlsx sinh cot: STT | Cau hoi | Dap an 1-4 | Giai thich,
+    KHONG co cot loai cau hoi. App TU DOAN loai tu noi dung (dau "==",
+    "trai = phai", "___"). -> sua ca 5 ngon ngu (import + templates).
+- Sua them nhan nut SAI trong ca 5 ngon ngu (scripts/fix_help_button_names.py):
+  Xem nhanh -> Xem câu chọn | Chơi -> CHƠI | Chỉnh thẻ -> Chỉnh sửa thẻ |
+  Cho phép truy cập Internet -> Cho phép AI tra cứu internet |
+  Cho phép tải ảnh -> ...về và gán vào câu hỏi | Đúng / Sai -> Đúng/Sai |
+  Điền chỗ trống -> Điền vào chỗ trống | Thư viện -> Thư viện Media |
+  Cài/Sửa -> Cài đặt.
+- Trong khi sua, phat hien them 3 nhan UI CHUA DUOC DICH o fr/es/de:
+  editor.center.save_question + editor.center.quick_preview ("Preview
+  Question"). -> da dich (Guardar pregunta / Enregistrer la question /
+  Frage speichern; Vista previa de la pregunta / Aperçu de la question /
+  Frage ansehen) va cap nhat test cho khop.
+- Script audit_help_button_names.py: bao cao cac cum in dam co khop ten nut
+  that cua app hay khong (cong cu, khong phai test).
+- Test moi trong test_help_truthfulness.py:
+  + test_help_does_not_claim_question_type_column
+  + test_help_button_labels_exist
+- Test cu test_editor_question_actions.py: bo hardcode tieng Anh cho 3 ngon
+  ngu, lay theo nhan da dich.
+- Ket qua: 371/371 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 17: BIEN LOI KHUYEN NGHI THANH CANH BAO THAT TRONG APP
+===============================================================================
+- Y nguyen cua nguoi dung: cau "Anh moi cau nen duoi 1MB, bai tren 50 cau
+  nen tach nho" GIU LAI va lam no thanh thuc, khong chi la chu.
+  (Dinh chinh: cau nay da co san trong ca 5 ngon ngu - FR dung "1 Mo" nen
+  loi lan quet "1MB" bao nham thieu.)
+- File moi eduplay/core/perf_hints.py:
+  + IMAGE_SOFT_LIMIT_BYTES = 1 MB, QUESTIONS_SOFT_LIMIT = 50.
+  + format_size() dung chung cho ca 5 ngon ngu (1.4 MB / 900 KB / 512 B).
+  + image_size_warning(), many_questions_warning() tra ve chuoi da dich.
+- noi vao app:
+  + editor_center_panel: signal moi `notice = Signal(str)`.
+  + browse_image(): sau khi chon file, anh > 1 MB -> phat notice (KHONG
+    chan) + gan tooltip vao o duong dan.
+  + save_question(): bai > 50 cau -> phat notice, chi 1 lan/phan (bien
+    _perf_hint_shown trong panel).
+  + editor_screen: notice -> show_toast(kind="warning").
+- Test moi tests/test_perf_hints.py (12 test): format size, nguong 1MB,
+  nguong 50 cau, panel phat notice, im lang khi duoi nguong, va TRO GIUP
+  phai noi dung ca 2 moc nay o ca 5 ngon ngu.
+- Ket qua: 383/383 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 18: LAM MOT THOI GIAN KHOI DONG + TON TRONG "GIAM CHUYEN DONG"
+===============================================================================
+- Do thuc te (importtime), khong doan:
+  * Import main_window: 2.02s -> 0.57s (nhanh ~3.5 lan).
+  * Thu vien bi nap o cap module chi de "co the" dung:
+    openpyxl 0.93s (+numpy), docx 0.13s, fitz 0.12s, cryptography 0.09s.
+  * Sau khi sua: khong con thu vien nang nao nap luc khoi dong; chi nap
+    khi nguoi dung bam Nhap khau / dung asset can giai ma.
+- Sua:
+  + import_service: bo 3 khoi try-import o cap module; dung
+    importlib.util.find_spec (khong import) de tinh DOCX/PDF/XLSX_AVAILABLE,
+    them _lazy_docx_document() / _lazy_fitz() / _lazy_load_workbook().
+  + asset_loader: AESGCM -> _aesgcm() nap lazy.
+  + Giu nguyen API: khac goi `from eduplay.core.import_service import
+    ImportService` nhu cu; co import nhap .doc/.pdf/.xlsx van binh thuong.
+- File moi eduplay/ui/motion.py:
+  * Phat hien: cau hinh accessibility.reduce_motion chi duoc doc o DUNG 1 cho
+    (animation credits) - moi hieu ung khac (intro, drawer, toast, coach
+    marks) van chay, va nguoi dung tat hieu ung van bi lag.
+  * motion_enabled() (cache 2s), ms() rut ngan thoi luong x1.25 hoac tra ve 0
+    khi tat hieu ung, set_opacity(), fade_widget() (bo qua animation, van
+    goi on_finished de logic khong ket).
+  * Noi vao main_window (intro overlay, drawer, credits, wipe...) va
+    editor_screen (toast hien/an): tat ca setDuration() lon di qua _motion_ms.
+- Test moi tests/test_startup_and_motion.py (10 test):
+  * App KHONG nap openpyxl/docx/fitz/cryptography luc mo.
+  * Co lai cho: tinh flag khong duoc import thu vien.
+  * Lazy helper that su nap dung khi goi.
+  * Canh bao neu import main_window cham > 3s.
+  * reduce_motion: ms() = 0 khi bat, rut ngan khi bat, fade bo qua animation
+    nhung van chay tiep, va 2 file UI phai dung motion helper.
+- Ket qua: 393/393 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 19: LAM DEP HON - SUA HIEU UNG CHAY NGHEN VA 3 LOI GIAO DIEN THAT
+===============================================================================
+- Hieu ung chuyen man hinh bi "chay nghen" 2 ly do (sua ca hai):
+  1) Dat QGraphicsOpacityEffect len ca stacked_widget: moi khung hinh phai ve
+     TOAN BO noi dung vao buffer trung gian -> lag. Thay bang MOT lop mau phu
+     (overlay) fade trong eduplay/ui/motion.py: fade_overlay() (chi ve 1 mau
+     phu nen re; neu dang bat hieu ung thi tra None de chuyen man hinh ngay).
+  2) Doan "tranh transition o moi duong co Home" bo qua hieu ung dung o nhung
+     duong dung nhat. Bay moi duong deu co hieu ung.
+- Card Trang chu:
+  * Hover: nang len 4px + bong do mem (chi 3 card, chi khi chu vao nen khong
+    ton CPU lan nap app; dung co so _hovered de khong cong don khi chu quet
+    nhanh tren card).
+  * Sua loi hover "khong chay": closure cu co bien `c` (khong ton tai) nen
+    NameError bi `except: pass` an mat - bay dung tham so mac dinh `c=card`.
+  * Do lai thoi gian ve: 7.2 ms/khung hinh khi nghi, 11.8 ms khi hover 1 card.
+- Animation vao cua card: rut ngan x1.25 qua _motion_ms (giai do "giam chuyen
+  dong") va GO QGraphicsOpacityEffect ngay khi xong. Truoc day effect duoc giu
+  lai vinh vien tren card -> moi lan ve lai ton them MOT luot render.
+- 3 loi giao dien that, thay hien ra khi render man hinh ra anh de kiem:
+  1) 3 card khong rong bang nhau: cards_layout dung AlignCenter lam layout bo
+     qua chia be rong (card "Choi" bi hep con 1/2). Doi thanh AlignVCenter +
+     setStretch(1,1,1).
+  2) Doan mo ta bi CAT CHU o ca dau va cui: QLabel xuong dong khong tu xin du
+     chieu cao (sizeHint tinh theo be rong mac dinh) nen khi be rong that hon
+     thi text vuot khung. _sync_card_heights() goi heightForWidth() va gan
+     minimumHeight cho nhan (chay 0ms + 700ms + khi doi be rong cua so).
+  3) Nut cua 3 card lech nhau: them addStretch giua mo ta va nut -> chung mot
+     duong o day card.
+- Cong cu moi scripts/render_home_screen.py: render Trang chu ra PNG (co trang
+  thai hover) + do thoi gian ve 1 khung hinh, de kiem bang mat thay vi doan.
+- Ket qua: 393/393 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 20: LAM TRANG CHU CO "CHUT VUI" (GIU NGUYEN HIEU NANG)
+===============================================================================
+- Nguoi dung: "Home o rieng, nhin don dieu, khong co gi thu vi".
+- Da them (deu la QSS/pixmap tinh, KHONG phai animation nen khong ton CPU):
+  * Nen chuyen tu mau phang sang gradient nhe (light: tim -> trang -> cam nhat;
+    dark: xanh re -> xanh lam -> xanh re). Bo qua y tuong "vom sang nen" bang
+    qradialgradient: no gay banding vay loang nhin nhu hong, va lam 1 khung
+    hinh ton tu 7ms len 42ms -> da bo.
+  * Moi card them dai mau gradient o dinh, lay dung mau cua nut (tim / xanh /
+    cam) nen 3 card khac nhau ro ret thay vi 3 the trang giong het nhau.
+  * Hover card: hao quang doi mau theo mau cua card do (truoc la xam chung
+    chung) + nang len 5px. Bam vao card "Chinh sua" thi sang vien xanh.
+  * Card nen chuyen sang gradient doc (sang o tren) cho co khoi.
+- 2 lan lam loi da phat hien khi render anh va sua ngay:
+  1) Dai mau khong hien: khoi do dung QColor ma module chua import QColor ->
+     NameError bi `except: pass` an mat (dai mau rong). Sua bang import cuc bo.
+  2) Thu "huy hieu tron cho icon card" (ve bang QPainter de khong phu thuoc QSS):
+     container nay khong co font -> QFontMetrics.inFont() False het, khong ve
+     duoc ky tu, tham chí lam QPainter sap (0xC0000409) trong luc khoi tao
+     man hinh. Vì khong kiem chung duoc tren may that + co nguy co lam treo
+     app, ĐÃ BỎ hẳn huynhiệu, giu nguyen icon chu cu (+, ✎, ▶) nhu test
+     test_home_screen_uses_original_text_icons_for_cards khoang dinh.
+- Cong cu render_home_screen.py mo them tham so [dark|light].
+- Do lai: 9.2 ms/khung hinh khi nghi, 17.1 ms khi hover 1 card (render ca
+  cua so; thuc te chi ve vung cham).
+- Ket qua: 393/393 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 21: DONG CUA SO CAI DAT NGAY + SUA LOP MAU PHU KET TREN NEN
+===============================================================================
+- Yeu cau 1: "bam Luu trong cai dat thi cua so tu dong dong ngay, khong phai
+  cho load xong moi dong".
+  * settings_dialog.save_settings(): TRUOC day goi `settings_changed.emit()`
+    (MainWindow tai lai stylesheet + i18n) truoc `accept()` nen cua so nhin
+    bi treo vai giay moi dong. Gi do doi thu tu: `accept()` DONG NGAY truoc,
+    phan ghi cau hinh + phat signal chay sau trong `_write_settings()`.
+    Loi ghi se duoc ghi vao log thay vi lam mat cau hinh.
+  * Test moi: test_settings_dialog_closes_before_slow_reload - kiem tra luc
+    `settings_changed` phat ra thi `dialog.isVisible()` da False.
+- Yeu cau 2 (anh chup man hinh): "co cai lop gi che cai nen xau qua, may cai
+  duong khong hop".
+  * Dung chinh: lop overlay fade cua Phien 19. No duoc tao MOI LANG moi lan
+    chuyen man hinh, kich thuoc chot lai luc tao, va chi an o signal
+    `finished`. Neu gi do nem loi giua duong (vi du `_finalize_screen_switch`)
+    thi `anim.start()` khong chay -> overlay DUNG YEN o do phu, khong bao gio
+    an: chinh la lop mau "che nen" + canh vuot thay doi trong anh.
+  * Da sua:
+    1) DUNG LAI MOT overlay cho ca vong doi app, luon khop kich thuoc parent.
+    2) Co TIMER CUU: an overlay sau `duration + 250ms` du animation co chay
+       den `finished` hay khong -> khong con khi nao lop mau nam lai tren nen.
+    3) `show_screen()` bao dam animation luon chay (bat loi cua
+       `_finalize_screen_switch`), va neu loi thi an overlay ngay.
+    4) MainWindow.resizeEvent() keo overlay theo kich thuoc cua so khi keo/
+       maximize -> het canh vuot.
+    5) Bo 2 magic number setAttribute; dung dung Qt.WidgetAttribute.
+    6) Overlay khong con `deleteLater()` (de dung lai duoc, tranh tinh huong
+       truy cap widget da bi huy).
+  * Kiem chung tren MainWindow that: chuyen man hinh lien nhuc -> cung mot
+    overlay duoc dung lai, ket thuc khong con gi hinh. Gia lap dung loi
+    `_finalize_screen_switch` nem loi -> overlay tu an sau ~2s (truoc ban se
+    nam vinh vien).
+  * Test moi (test_startup_and_motion.py, 6 test): overlay duoc dung lai, khop
+    kich thuoc cha, tu an khi fade xong, co timer cuu dang chay, timer cu
+    bi dung truoc khi mo lai, va khong chan chuot.
+  * Luu y khi viet test: KHONG mo QEventLoop trong test. Widget loi cua
+    test_crash_safety (Boom) chua duoc xoa nen khi co vong lap su kien no se
+    nem loi trong khi Qt dispatch -> ca process son (0xC0000005). Test moi
+    phat truc tiep `finished` / `timeout` de khong can vong lap.
+- Ket qua: 400/400 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 22: BO NEN TIM TIM + DUONG KE TRONG CARD (THEO Y NGUOI DUNG)
+===============================================================================
+- Nguoi dung xem anh chup man hinh va noi: "bo cai nen mau tim tim phia tren di"
+  va "may cai duong ke trong may cai nut khong hop, bo di".
+- Da bo:
+  1) Gradient nen (light: #F6F3FF -> trang -> #FFF6EC; dark: xanh re -> xanh
+     lam) -> tra ve MAU PHANG goc cua app: light `transparent`, dark #0B0E14.
+  2) Dai mau gradient o dinh moi card (doan "card-accent") -> bo han.
+  3) Gradient doc nen card -> tra ve `background-color` phang, card dark
+     #161925 (dung mau goc).
+- Giu lai phan nguoi dung khong phan doi va nhin thay an toan:
+  * Hover card van nang len + hao quang mau theo mau card.
+  * Sua loi cat chu / lech nut / lech be rong card (Phien 19).
+  * Fix overlay ket tren nen (Phien 21).
+- File khong con qlineargradient nao trong home_screen.py.
+- Ket qua: 400/400 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 23: RA TOAN BO THEME - SUA 5 CHỖ "BAN MAU SAI"
+===============================================================================
+- Nguoi dung: "con 1 so cai chua co themes day du, check lai toan bo" + anh
+  chup man "Du an moi" (app dark nhung khung form trang, tieu de tim, nhan xam).
+- CONG CU MOI (de khong phai doan):
+  * scripts/render_theme_audit.py: render tung man/hop thoai o CA HAI theme
+    (co gan QSS toan cuc nhu app that) ra PNG, de kiem bang mat.
+  * scripts/audit_theme_gaps.py: quet widget, chi ra widget nao stylesheet
+    khong he `background` -> Qt se to bang mau mac dinh (trang) giua app dark.
+- 5 LOI THAT, cung mot nguyen nhan chung: man hinh tu ve stylesheet rieng
+  nhung thieu/cu, hoac doc nham theme:
+  1) new_project_screen: `self._settings = SettingsManager()` CHUP LUC KHOI
+     TAO. `resizeEvent` va `set_scale` doc lai ban chup do -> khi nguoi dung doi
+     theme, moi lan keo/man hinh lai ve bang theme CU (trang) va ghi de theme
+     dung. Dinh chinh: giu `self._current_theme`; `apply_theme()` khong co
+     tham so thi doc MOI tu file; ca 3 cho cu doc theme nay.
+  2) new_project_screen: nut Quay lai / Huy / Tao + 3 nhan truong deu CHUA
+     duoc gan stylesheet -> Qt to bang mau mac dinh (trang o ca 2 theme).
+  3) browser_screen: o tim kiem chua bao gan stylesheet gi; nut "Quay lai"
+     dung `background-color: transparent` - Qt VAN TO NEN MAC DINH (trang).
+  4) player_screen: nut "Quay lai" chi co nhanh LIGHT trong create_header;
+     man hinh va `content-area` khong gan nen -> trang giua app dark.
+  5) editor_center_panel: `QStackedWidget` va widget trang thai rong
+     (`editorCenterEmptyState`) khong nen -> Qt to xam sang giua app dark.
+- Kiem chung bang anh: ca 5 man sau khi sua deu dung mau o dark va light.
+- Test moi tests/test_theme_completeness.py (6 test):
+  + Man "Du an moi" khong ve lai bang theme cu khi doi kich thuoc cua so.
+  + Nut cua man nay co nen rieng cho dark va light.
+  + O tim kiem man Duy an co nen; man Choi co nen + nen man theo theme.
+  + Panel giua editor gan nen cho stack + vung trang thai rong.
+  + Quet TONG: 6 man khong con widget nao thieu nen o theme dark.
+- GHI CHU QUAN TRONG khi viet test (da lam lai 2 lan):
+  * KHONG mo QEventLoop / khong goi processEvents lien tuc trong test. Widget
+    loi cua test_crash_safety (Boom) chua duoc xoa; khi co vong lap su kien
+    no bi dispatch lai va nem loi trong Qt -> ca process son (0xC0000005).
+  * Widget trong dropdown popup khong phai con cua man hinh, nen phai dung
+    chuoi cha day du khi tim stylesheet.
+- Ket qua: 406/406 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 24: GIF LOADING "DUNG HINH" - TIM DUNG VA SUA
+===============================================================================
+- Nguoi dung: "cai setting.gif no khong chay hieu ung dong, no dung im nhu anh".
+- KHONG phai loi cua file anh (da kiem bang cach doc truc tiep):
+  * loading-setting.gif: GIF89a hop le, 198x198, 5 khung.
+  * Bat QMovie + vong lap su kien -> chay qua ca 5 khung trong 1 giay.
+  * `loading.gif` / `loading-search.gif` / `loading-web.gif` cung vay.
+- NGUYEN NHAN THAT: `_apply_settings()` bat overlay xong chay NGAY
+  `on_settings_changed()` - ham nay nap lai TOAN BO stylesheet + doi ngon ngu
+  + tai lai man hinh, DONG BO tren luong chinh. Trong luc luong chinh bi chan
+  thi vong lap su kien Qt khong chay -> QMovie khong kip ve khung nao, chi
+  thay khung 0, roi `_hide_loading()` an overlay ngay. Ket qua: hinh dung.
+  (Phien 21 khi chuyen `_write_settings` chay sau `accept()` lam thoi diem
+  nay xuat hien ro hon.)
+- Da sua:
+  1) Hoi ~70ms bang `QTimer.singleShot` truoc khi nap lai cau hinh, de vong
+     lap su kien ve vai khung hinh cua GIF truoc.
+  2) Giu overlay TOI THIEU 600ms (do bang `time.monotonic()`) de hieu ung
+     dong chay duoc vai vong thay vi chop nhoang.
+  3) Prompt "khai dong lai app" chuyen sang ham moi
+     `_after_settings_applied()` (an overlay xong moi hoi) + duong du phong
+     sau `exec()` phong khi timer khong chay.
+- Kiem chung tren MainWindow that: bat overlay "settings" roi do trong 1.2s ->
+  GIF hien cac khung [0,1,2,3,4] (truoc khi sua chi co [0]).
+- Test moi tests/test_loading_animation.py (4 test):
+  + File loading*.gif phai doc duoc va co > 1 khung.
+  + `_apply_settings` phai co `singleShot`, va `on_settings_changed()` phai
+    nam trong `_finish` (chay sau) chu khong chay ngay tren luong chinh.
+  + Phai co logic giu overlay toi thieu.
+  + QMovie phai duoc giu boi thuoc tinh cua MainWindow.
+- Ket qua: 410/410 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 25: TRANG TRI MAN CHINH SUA - BO GOC, DEM, NEN
+===============================================================================
+- Nguoi dung: "trang tri doi chut lai, cho co bo goc nay no, ca nen nay no,
+  dung cho bi tho khech qua" (anh man Soan cau hoi + trang trong editor).
+- Cong cu moi scripts/render_editor_filled.py: tao project mau co 5 cau hoi roi
+  render man Editor ra PNG (co ca 2 theme) de so sanh truoc/sau khi sua.
+- Da lam:
+  1) Danh sach cau hoi (panel trai):
+     - Bo `padding: 8px 0px` -> `10px 10px` va item `border-radius: 12px`,
+       bo duong ke gach ngang giua cac dong (dung `margin` 4px + bo goc).
+     - Dong duoc chon: goc bo 12px + vien nhat mau tim thay vi dai mau
+       phang full-bleu, hover bo goc luon (`:hover:!selected`).
+     - Bo goc danh sach 14px -> 16px.
+  2) Panel trai thanh mot the bo goc 18px + vien + nen, dem 12px khong sat
+     vien cua so (trước noi dung sat canh nhin "tho").
+     - `WA_StyledBackground` de bo goc that su duoc ve.
+     - Bo goc QTabWidget::pane va QGroupBox trong panel (4px -> 12px).
+  3) Man Editor gan nen theo theme (light #F1F3F9 / dark #0B0E14) - trước do
+     khe giua cac panel ve theo palette mac dinh, khac mau noi dung.
+  4) Thanh hanh dong duoi: bo goc nut 6px -> 12px, dem 10px 18px.
+     - Nut "Lưu câu hỏi" TRƯỚC ĐÂY KHÔNG có stylesheet rieng (khac 3 nut
+       kia) nen no ve theo QSS mac dinh, trong khi 3 nut kia mau - da gan
+       mau xanh #12B76A cho no.
+- Test: bo test nao hong; them sua cua QSS thuan.
+- DA XAC DINH VA SUA MOT LOI TEST TIEN LAT:
+  * `test_crash_safety` tao widget `Boom` co `event()` nem loi, chi goi
+    `deleteLater()` (khong xoa ngay vi khong co event loop). Bat ky test nao
+    goi `processEvents()` sau do se lam no duoc dispatch lai -> nem loi
+    TRONG Qt -> ca process son (0xC0000405/0xC0000005).
+  * Loi do chi lo ra khi so luoc repaint tang len (sau khi them bo goc).
+  * Da sua: `shiboken6.delete(w)` ngay trong test (co `setParent(None)` truoc).
+  * Da chay lai 3 lan lien tiep: 410/410 PASS, khong con son.
+- Ket qua: 410/410 PASS, EXIT=0 (3 lan lien tiep deu xanh).
+
+===============================================================================
+PHIEN 26: DONG BO NEN TRONG EDITOR + BO GOC VUNG GIUA (CA 2 THEME)
+===============================================================================
+- Nguoi dung: "co 1 so nen cua 1 so cho no khong duoc dong bo, nhin kho
+  chiu qua" + "nen cua khu vuc nay cung cho bo goc luon di, lam cho ca 2
+  themes" (anh man Soan cau hoi nen toi + anh vung trang thai rong).
+- GOC TRONG: nen long nhau BI NGUOC CHIEU.
+  * Panel trai nen `#25252B` (sang hon) chua danh sach `#1E1E24` (toi hon) ->
+    hop nho la khong dung quy tac "vao trong thi sang dan", nhin rat loon.
+  * Panel giua dung ho mau xam trung tinh (#1E1E24 / #2D2F3A) trong khi
+    panel trai dung ho xanh navy -> HAI MAN KHAC MAU.
+- Da chuan hoa 1 bang mau cho ca editor (ca 2 theme):
+  * dark: man `#0B0E14` | panel `#141A28` | mat trong `#1C2436` |
+    hover/dam `#243050` | vien `#2B3346`.
+  * light: man `#F1F3F9` | panel `#FFFFFF` | mat trong `#F8FAFC` /
+    `#F6F7FB` | vien `#E2E8F0` / `#D8DEEA`.
+  * Ap cho ca `editor_left_panel` (panel, tab, danh sach, group, input) va
+    `editor_center_panel` (nen panel, cac the ben trong, vien) - 2 file
+    nay truoc day tu chon 2 bo mau khac nhau.
+- Vung giua bo goc (ca 2 theme):
+  * `EditorCenterPanel` dat dem 12px nen the panel khong con sat thanh keo/ven
+    cua so; bo goc 18px + vien cua the bay lo noi ro (ke ca man trang thai
+    rong "Chao mung den voi trinh chinh sua").
+- SUA LOI DO TOI GAY RA (phai bao cao):
+  * `scripts/render_editor_filled.py` tao du lieu mau bang `ProjectManager`
+    mac dinh => ghi vao `Documents/EduPlay/Projects` THAT cua nguoi dung.
+    Da tao **8 du an rac**, moi du an kem **~14 MB file preview** =
+    **~112 MB** rac trong may nguoi dung.
+  * Da xoa sach 8 du an do (khong co du an that nao bi dong - thu muc trong
+    sau khi don: 0 du an).
+  * Da sua script: `pm.projects_dir` tro vao `tempfile.mkdtemp()` nen tu gio
+    du lieu mau chi nam o thu muc tam.
+  * Hau qua kéo theo: con sot mot du an `.eduplay` hong JSON, khien
+    `test_project_manager_migrations` ERROR trong 2 lan chay suite.
+  * Sau khi don + sua: 410/410 PASS, chay 3 lan lien tiep deu xanh.
+- Ket qua: 410/410 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 27: GIAM KHOANG CACH DANH SACH + BO GOC THAT SU THE NEN TRANG
+===============================================================================
+- Nguoi dung (2 anh cua man Soan cau hoi):
+  1) "cho cai phan de du ra it thoi" - danh sach cau hoi moi them cua Phien 25
+     co `padding: 11px` + `margin 4px` + `min-height 40px` -> khoang cach
+     giua cac dong qua lon, chi thay 4 dong/1 man hinh.
+  2) "bo goc cai khung nen co mau trang" - the nen trang o vung giua VAN
+     VUONG CANH du da them `border-radius: 18px`.
+- NGUYEN NHAN BO GOC KHONG HIEU LUC:
+  `EditorCenterPanel` ke thua tu `QWidget`. QWidget/QLabel CHI ve nen vuong
+  khi bat `WA_StyledBackground`; thieu attribute nay thi Qt bo qua
+  `border-radius` trong QSS (nen du co viet trong stylesheet).
+  Panel trai da bat attribute nay o Phien 25 nen no bo goc, panel giua chua
+  -> hieu ung "chi mot ben duoc bo goc".
+- Da sua:
+  * `EditorCenterPanel.init_ui()`: bat `WA_StyledBackground`.
+  * Kiem chung khong bang mat ma bang PIXEL: cat 40x40 o goc panel va phong
+    to 8 lan -> thay duong cong tron; pixel tai ca 4 goc la mau nen MAN
+    (light #F1F3F9, dark #0B0E14) chu khong phai mau nen panel => bo goc
+    that su, ap dung cho ca 2 theme.
+  * Danh sach: `padding 11px -> 7px`, `margin 4px -> 2px`,
+    `min-height 40px -> 30px`, dem trong list `10px -> 6px`,
+    bo goc item `12px -> 10px`. Ket qua: 5 dong moi thay trong cung mot
+    khung hinh truoc day chi thay 4 dong.
+- Ket qua: 410/410 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 28: CAI THIEN AI (CHAT LUONG + ON DINH) - 1/2
+===============================================================================
+- Nguoi dung chon cai thien AI theo ca 5 huong. Phien nay lam 2 huong lon
+  nhat va an toan nhat: CHAT LUONG CAU HOI + ON DINH. (Toc do/giao dien/tinh
+  nang moi se lam tiep - xem cuoi phien.)
+- 1) CHAT LUONG CAU HOI AI TAO RA - file moi eduplay/core/ai_question_quality.py
+  Ly do: prompt da rat chi tiet (co quy tac khu trung, dinh dang JSON...) nhung
+  "nhac model" khong bao gio dam bao 100%. Bai test moi bat duoc 3 loi logic
+  THAT ngay khi viet module:
+  * `đ` khong tach duoc bang `unicodedata` (U+0111 la CHU RIENG, khong phai
+    dau ghep) -> "đường" != "duong" -> khu trung SAI. Da doi tay đ/Đ -> d/D.
+  * Khong duoc doi 1-based -> 0-based: app va prompt dung 0-based
+    (`correct_answer":0`). Neu doi, dap an DUNG cua AI se bi bien doi sai.
+    Chi doi khi gia tri BANG do dai danh sach (chi 1-based moi ra duoc).
+  * Cham nho thua trong module.
+  Chuc nang:
+  + `validate_question()`: sua dap an ngoai khoang (do theo chu A/B/C hoac
+    noi dung dap an), bo 2 dap an trung trong 1 cau, chuan hoa dung/sai
+    ("co"/"sai"/true/1...), duyet dien khuyet thieu dap an, loai cau qua ngan.
+  + `is_duplicate()` / `filter_ai_questions()`: so sanh chu ky "noi dung +
+    dap an" sau khi bo dau/chu thuong/dau cham -> bat trung lap CA trong du
+    an, CA trong cung lo AI tra, va cau trai dap an khac khong bi coi trung.
+  + Noi vao duong `ADD_QUESTION` (main_window): loc + khu trung TRUOC khi luu,
+    va bao cho nguoi dung biet da bo bao cau trung/loi, sua bao cau sai
+    dinh dang (tieng Viet/Tieng Anh) - tranh hieu nham "sao chi them may cau?".
+- 2) ON DINH: HAN GIO CHO MOT LENH AI
+  Hien tai mot lenh co the cham nhieu nhanh fallback (Groq -> AnyAPI -> Nvidia
+  -> Gemini -> Empero), moi nhanh thu toi da 4 URL x timeout 60s => doi co
+  the vai phut, nguoi dung tuong app bi treo.
+  + `REQUEST_DEADLINE_SECONDS = 150` (doc duoc tu cau hinh
+    `ai_settings.request_deadline_sec`), `_deadline_start()`,
+    `deadline_exceeded()`, `_deadline_message()` (vi/en).
+  + Bat han gio o dau `chat_with_ai`; kiem tra o 3 diem vao chuoi fallback
+    (Empero, OpenAI-compatible, Any/Nvidia) va o duong fallback cuoi cung.
+  + Het han gio -> tra thong diep ro rang: "AI phan hoi lau qua... cau hoi da
+    tao van duoc giu nguyen" (khong lang cai dat cua nguoi dung).
+- BA LOI KHI LAM (da sua, ghi lai de khong lap):
+  1) Script chen guard bi chen NHAY vao docstring cua 3 ham -> guard tro thanh
+     text, KHONG chay. Test bat duoc vi guard co chay cho `chat_messages`
+     nhung cham that tai `_try_empero_fallback`.
+  2) Test goi MANG THAT: `_try_empero_fallback` that 12.4s voi
+     free.empero.org. Da (a) sua guard, (b) chan `requests.post` trong test
+     bang mock de test KHONG BAO GIO goi mang -> 14.2s -> 0.003s.
+- Test moi: tests/test_ai_question_quality.py (22 test),
+  tests/test_ai_deadline.py (7 test, co khoa mang).
+- Ket qua: 439/439 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 29: AI PHAN 2 - TOC DO, GIAO DIEN, 2 TINH NANG MOI
+===============================================================================
+- 3) TOC DO PHAN HOI: SESSION HTTP DUNG LAI
+  Truoc day moi lan goi AI deu `requests.post` -> moi lan mo lai TCP + TLS tu
+  dau (mat ~0.1-0.5s), lap lai cho TUNG bien the URL tren cung may chu.
+  + `_get_http_session()` / `_http_post()`: dung mot Session chung co HTTPAdapter
+    pool (giu ket noi) cho ca 7 choi goi HTTP.
+  + Session hong -> tu lui ve `requests.post` (khong mat chay).
+  + QUAN TRONG: neu test/code da VA goc `requests.post` bang mock thi phai
+    goi dung ban va de mock bat duoc -> luu `_ORIGINAL_REQUESTS_POST` va so sanh
+    danh tinh. (Test `test_ai_gateway_device_auth` FAIL khi thieu canh bao
+    nay - bat duoc ngay.)
+- 4) GIAO DIEN AI: TIN HE THONG KHAC TIN AI
+  Thong bao he thong (bao bo cau trung, bao het gio) truoc ve y het tin AI
+  va con nut Copy + nut Doc (vo dung).
+  + Tin System: the "pille" mau tim mo nhat (tint theo theme sang/toi),
+    bo goc 12px, chu 12px, canh trai, BO nut Copy/Doc.
+  + Tin AI giu nguyen: bo goc 18px + Copy + Doc.
+  + 2 loi thu cong bi test bat ngay: (a) `_is_system` chi khai trong nhanh
+    `else` -> tin cua nguoi dung gap NameError; (b) `sender_s`/`_is_system`
+    dung trong `_render_message` nhung chi co o `add_message` -> NameError.
+    Da tinh san hai bien o dau `_render_message`.
+  + Canh giua that su khong an (hang tin nhan co chieu rong theo noi dung)
+    -> chuyen sang canh trai, van duoc phan biet ro bang mau.
+- 5+6) HAI TINH NANG AI MOI (trong bang lenh nhanh, Ctrl+K)
+  + "AI: Viet giai thich cho cau thieu" - quet cac cau thieu giai thich, yeu
+    cau AI viet tung dong `UPDATE_QUESTION: {"question_number":N,"patch":{...}}`
+    (dung dung co che lenh UPDATE_QUESTION co san -> khong viet lai logic).
+    Neu tat ca cau da co giai thich -> thong bao "deu co roi" va khong goi AI.
+  + "AI: Sinh cau hoi theo chu de" - lay ten du an lam chu de, sinh 10 cau
+    tang dan do kho, kem so cau da co de tranh trung.
+  + Ca hai gui qua CHAT (`chat_widget.send_message`) nen tai dung toan bo
+    pipeline hien co: tien do, phan tich lenh, KIEM TRA CHAT LUONG (Phien 28),
+    cap nhat editor, ha nhan gio.
+  + i18n: 2 khoa moi cho ca 5 ngon ngu (vi/en/fr/es/de).
+  + LOI: khoa i18n phai nam PHAI o goc file, khong long trong "command_palette"
+    (I18n.t doc theo duong dan phang). 2 lan sua sai da lam diff ~2200 dong/5
+    file -> cuoi cung dung cach nap-thoat JSON giu thu tu goc => diff con
+    dung 2 dong/file.
+- Test moi: tests/test_ai_http_session.py (4),
+  tests/test_ai_new_actions.py (6), tests/test_chat_system_message_style.py (5).
+- Ket qua: 454/454 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 30: SUA TTS DOC SAI - BO DAU MARKDOWN + DOC DUNG TEN THUONG HIEU
+===============================================================================
+- Nguoi dung: "tts co vai tu no doc khong dung nhu ten edubot ten eduplay,
+  cac chu in dam se co *** *** no lai doc luon may cai do".
+- Ly do: chat render AI theo markdown (bold, italic, code, tieu de, gach dan,
+  link, bang) nhung TTS lay NGUYEN van ban va chi bo the HTML + emoji ->
+  may doc ca "sao sao sao", "grave", "hash"...
+  Ten thuong hieu "EduPlay"/"Edubot" cung bi doc sai thanh "e-đu-play".
+- Da sua:
+  1) File moi eduplay/core/tts_text.py (ham thuan, test duoc ngay):
+     - `strip_markdown()`: bo `**`/***/`*`/`_`/backtick/code fence, tieu de `#`,
+       trich dan `>`, gach dan `-`/`1.`, link `[text](url)`, gach ngang `~~`,
+       dau `|` cua bang. Giu nguyen noi dung.
+     - `remove_emoji()`, `strip_html()`.
+     - `fix_pronunciation()`: "EduPlay"/"Edu-Play"/"Edu Play Studio" ->
+       "Edu Play ..."; "Edubot"/"Edu-Bot" -> "Edu Bot"; "www." -> "w w w dot";
+       `.io.vn` -> " i o v n"; giai ma `&amp;`/`&lt;`/`&gt;`.
+     - `prepare_speech_text()`: chuan hoa trọn vẹn (HTML -> markdown -> emoji
+       -> cach doc -> ghep khoang trang).
+  2) `chat_widget._toggle_speak()` dung `prepare_speech_text()` (ca duong SAPI
+     va duong fallback Google deu nhan van ban da chuan hoa).
+  3) Quiz xuat ban (JS trong export_service): them `prepareSpeechText()` de
+     doc giong het - phai escape backslash trong chuoi Python (da lam 1 lan
+     va SyntaxWarning "invalid escape sequence" -> da escape lai).
+- Test moi: tests/test_tts_text.py (26 test, ham thuan),
+  tests/test_chat_tts_text.py (5 test, bat engine TTS gia de kiem VAN BAN
+  THUC SU duoc doc - khong chi kiem ham).
+- Ket qua: 485/485 PASS, EXIT=0.
+
+===============================================================================
+PHIEN 31: XUAT DE THI (.DOCX) + PPT ADD-IN RENDER LIEN TUC + AUTO-INSTALL
+===============================================================================
+
+A. XUAT DE THI THANH FILE WORD (.DOCX)
+--------------------------------------------------------------
+- Nút "Xuất đề thi" mới trong trình chỉnh sửa, đặt PHÍA TRÁI (trước) nút
+  "Xuất lên web". Icon: prize.png.
+- Hướng dẫn trực quan (chỉ từng nút trong trình chỉnh sửa) làm lại CHỈ
+  trong trình chỉnh sửa: chỉ đúng vị trí nút mới + thêm nút Xuất đề thi.
+- Xuất theo mẫu đề chuẩn: docs/De_kiem_tra_mau_Toan_10.docx
+  + Header luôn là "ĐỀ KIỂM TRA ……………………" + "NĂM HỌC …………………"
+    (bỏ tên project, không viền bảng, đúng ảnh mẫu).
+- File mới: eduplay/core/exam_export_service.py
+  + Trắc nghiệm / Điền từ / Đúng-Sai (nhiều ý) / Tự luận.
+  + Đúng/Sai nhiều ý: mỗi ý một hàng Đúng/Sai, khi xuất CHỈ hiện
+    Đúng/Sai (không có dấu == như file nhập mẫu).
+  + Tự luận: câu hỏi > 100 ký tự mới chuyển thành tự luận.
+  + LUÔN có PHẦN ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM cho MỌI loại câu
+    (trắc nghiệm, điền từ, đúng/sai, tự luận).
+  + Điểm chuẩn hoá: tổng điểm đề tối đa 100 điểm (chia theo điểm
+    từng câu trong app).
+- Công thức toán trong Word: file mới eduplay/core/math_omml.py —
+  chuyển LaTeX (\frac, \sqrt, \hat...) sang OMML (công thức Word gốc),
+  không còn công thức thô; cả trong đề lẫn phần đáp án.
+- Ảnh trong câu hỏi tự căn chỉnh đẹp như đề gốc (kích thước, căn giữa).
+- i18n: thêm khóa mới cho 5 ngôn ngữ (vi/en/fr/es/de).
+
+B. HIỆU ỨNG KHI LƯU PROJECT
+--------------------------------------------------------------
+- Khi đang lưu file có hiệu ứng loading, lưu xong hiện thông báo.
+
+C. SỬA IMPORT MATH-TYPE
+--------------------------------------------------------------
+- import_service: sửa lỗi import đề có công thức MathType.
+
+D. PPT ADD-IN v1.0.22 -> v1.0.25 (RENDER LIÊN TỤC + THUMBNAIL)
+--------------------------------------------------------------
+- v1.0.22: 
+  + Thumbnail preview: xem trước game ngay trong dải trang (thumbnail
+    pane bên trái) của PowerPoint khi đang chỉnh sửa — định vị bằng
+    UI Automation (paneClassDC / title "thumb"/"Trang trình bày").
+  + Preload trang kế trong slideshow (WarmupNeighbors: WebView2 2x2px
+    ẩn của slide ±1, giữ ấm sẵn) — chuyển trang không lag chờ tải.
+  + Cache CoreWebView2Environment static (không tạo lại env mỗi lần).
+  + HasPlentyOfResources (GlobalMemoryStatusEx, >= 2GB RAM).
+  + csproj thêm UIAutomationClient/UIAutomationTypes/WindowsBase.
+- v1.0.23: LUÔN LUÔN RENDER — bỏ hết gate theo RAM (người dùng yêu
+  cầu "cho nó luôn luôn render đi khỏi phải đủ tài nguyên").
+- v1.0.24: qua trang khác (không có game) chỉ ẨN overlay, KHÔNG hủy —
+  quay lại trang game là hiện ngay không tải lại (keep-alive).
+  + Reload đúng 1 lần theo yêu cầu: khi rời trang game đặt cờ, quay
+    về chạy JS kiểm tra #start-overlay/#intro-screen/#mainMenu/
+    #preloader — vẫn ở trang chính thì giữ nguyên, đang chơi thì
+    Navigate lại đúng 1 lần để về trang có nút bắt đầu
+    (ReloadUnlessAtHomeAsync + HOME_CHECK_JS).
+  + Thumbnail: trang game khác htmlId mới tạo lại; qua trang khác chỉ
+    ẩn, giữ trạng thái.
+- v1.0.25: thumbnail tìm lại được trên PowerPoint 16.0 (máy thật
+  không có paneClassDC riêng): fallback UIA quét toàn bộ cây cửa sổ
+  tài liệu tìm ListItem, ƯU TIÊN thumbnail đang ĐƯỢC CHỌN
+  (SelectionItemPattern.IsSelected) — luôn đúng trang hiện tại kể cả
+  khi cuộn; fallback sắp theo toạ độ dọc. Log chẩn đoán mỗi lý do
+  lỗi chỉ 1 lần (LogThumbIssueOnce, không spam mỗi giây).
+
+E. BUILD MSI ADD-IN (build_ppt_vsto_addin_msi.cmd)
+--------------------------------------------------------------
+- Sửa treo máy: GNU find của Git Bash trong PATH khiến script quét cả
+  ổ C — dùng %SystemRoot%\System32\find.exe.
+- Bỏ -ext WixToolset.Iis.wixext (cache 7.0.1 thiếu dll, wxs không dùng
+  IIS) — hết lỗi WIX0144.
+- MSI self-contained: EmbedCab="yes" (2.28MB, bỏ cab ngoài).
+- MSI có MajorUpgrade — cài bản mới tự gỡ bản cũ.
+
+F. APP TỰ CÀI ADD-IN PPT THEO PHIÊN BẢN
+--------------------------------------------------------------
+- Máy chưa cài add-in: app tự cài lặng lẽ MSI kèm app sau khi mở ~1s
+  (đã có sẵn nhưng chỉ chạy đúng 1 lần).
+- MỚI: so sánh phiên bản — PptVstoAddinService.BUNDLED_ADDIN_VERSION
+  (= 1.0.25) so với bản đã cài (settings ppt_addin.version): máy có
+  bản cũ hơn thì tự nâng cấp (MSI MajorUpgrade tự gỡ bản cũ), đúng
+  phiên bản thì bỏ qua, máy chưa cài/failed thì thử lại.
+  + Thêm _version_tuple() so sánh phiên bản an toàn.
+
+G. SỬA DIALOG GỠ CÀI ĐẶT BỊ CHỮ CHỔNG CHỪ (setup.iss)
+--------------------------------------------------------------
+- Nguyên nhân gốc: TLabel mặc định AutoSize=True; khi bật WordWrap +
+  gán Caption dài, label tự co hẹp đúng chiều dài từ dài nhất rồi tự
+  dãn cao thành nhiều dòng, tràn xuống đè các checkbox (chữ chồng
+  chữ, tràn khung).
+- Fix triệt để: đặt AutoSize := False TRƯỚC khi đặt Width/WordWrap/
+  Caption; rút ngắn caption 4 checkbox thành 1 dòng (chi tiết chuyển
+  xuống dòng ghi chú); layout cố định thoáng (560x368, checkbox spacing
+  40, nút đáy form) — không thể đè lên nhau nữa.
+
+H. BUILD PHÁT HÀNH
+--------------------------------------------------------------
+- Build DLL add-in (ep_build_addin.bat) + MSI v1.0.22...v1.0.25
+  (ProductVersion kiểm tra sau mỗi lần build), đồng bộ sang CK.
+- Build setup app đầy đủ (Cython + Nuitka + Inno Setup):
+  installer/EduPlay-Studio-1.0.0-Official-Setup.exe (~231MB), gồm
+  MSI add-in v1.0.25 + dialog gỡ cài đặt đã sửa + auto-install
+  theo phiên bản. Đã copy sang CK-EDUPLAY/installer/.
