@@ -1,8 +1,8 @@
 <div align="center">
 
-# 📥 Hướng dẫn Cài đặt
+# 📥 Installation Guide
 
-### EduPlay Studio 1.0.0 (bản chính thức) · Windows 10/11
+### EduPlay Studio 1.0.0 (official release) · Windows 10/11
 
 <p>
   <img src="https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="windows"/>
@@ -10,157 +10,157 @@
   <img src="https://img.shields.io/badge/Build-Nuitka%20%2B%20Cython-43A047?style=for-the-badge" alt="build"/>
 </p>
 
-[⬅ Về README](README.md) · [🛡️ Bảo mật](SECURITY.md)
+[⬅ Back to README](README.md) · [🛡️ Security](SECURITY.md)
 
 </div>
 
 ---
 
-## 📑 Mục lục
+## 📑 Table of contents
 
-1. [Yêu cầu hệ thống](#-1-yêu-cầu-hệ-thống)
-2. [Cài từ mã nguồn](#-2-cài-từ-mã-nguồn-windows)
-3. [Kết nối AI (không cần key)](#-3-kết-nối-ai-không-cần-key)
-4. [Add-in PowerPoint](#-4-add-in-powerpoint)
-5. [Build bản phát hành](#-5-build-bản-phát-hành--installer)
-6. [Gỡ cài đặt](#-6-gỡ-cài-đặt)
-7. [Gỡ rối thường gặp](#-7-gỡ-rối-thường-gặp)
+1. [System requirements](#-1-system-requirements)
+2. [Install from source](#-2-install-from-source-windows)
+3. [AI connection (no key needed)](#-3-ai-connection-no-key-needed)
+4. [PowerPoint add-in](#-4-powerpoint-add-in)
+5. [Building a release](#-5-building-a-release--installer)
+6. [Uninstalling](#-6-uninstalling)
+7. [Common troubleshooting](#-7-common-troubleshooting)
 
 ---
 
-## 🖥️ 1. Yêu cầu hệ thống
+## 🖥️ 1. System requirements
 
-| Thành phần | Tối thiểu | Khuyến nghị |
+| Component | Minimum | Recommended |
 |:---|:---|:---|
-| **HĐH** | Windows 10 64-bit (17763+) | Windows 11 22H2+ |
+| **OS** | Windows 10 64-bit (17763+) | Windows 11 22H2+ |
 | **CPU / RAM** | Dual-core · 4 GB | Quad-core · 8 GB+ |
-| **Ổ cứng** | 1 GB trống | 5 GB (kèm dự án & export) |
-| **Python** | 3.10 | **3.12** (đã kiểm thử) |
-| **PowerPoint** | 2016+ (tùy chọn) | Microsoft 365 (đã kích hoạt) |
-| **WebView2** | Evergreen Runtime (cho COM Add-in) | Bản mới nhất |
-| **Microphone** | Tùy chọn — cho nhập giọng nói trong chat | — |
+| **Disk** | 1 GB free | 5 GB (with projects & exports) |
+| **Python** | 3.10 | **3.12** (tested) |
+| **PowerPoint** | 2016+ (optional) | Microsoft 365 (activated) |
+| **WebView2** | Evergreen Runtime (for the COM Add-in) | Latest |
+| **Microphone** | Optional — for voice input in chat | — |
 
 > [!NOTE]
-> EduPlay Studio **chỉ hỗ trợ Windows** ở phiên bản 1.0.0. macOS/Linux chưa được kiểm thử.
+> EduPlay Studio **only supports Windows** in version 1.0.0. macOS/Linux are untested.
 
 ---
 
-## 📦 2. Cài từ mã nguồn (Windows)
+## 📦 2. Install from source (Windows)
 
-### Bước 1 — Chuẩn bị
+### Step 1 — Prepare
 
 ```powershell
-# Kiểm tra Python
-python --version   # phải ≥ 3.10
+# Check Python
+python --version   # must be ≥ 3.10
 pip --version
 ```
 
 > [!TIP]
-> Nên dùng **Windows Terminal** hoặc **PowerShell 7+** để hiển thị tiếng Việt & emoji đúng.
+> Use **Windows Terminal** or **PowerShell 7+** to render Vietnamese text & emoji correctly.
 
-### Bước 2 — Tạo môi trường ảo
+### Step 2 — Create a virtual environment
 
 ```powershell
-# Tại thư mục gốc dự án EDUPLAY-OFFLINE
+# From the project root (EDUPLAY-OFFLINE)
 python -m venv venv
 
-# Kích hoạt
+# Activate
 .\venv\Scripts\Activate.ps1          # PowerShell
-# hoặc
+# or
 .\venv\Scripts\activate.bat          # CMD
 ```
 
-Bạn sẽ thấy prefix `(venv)` ở đầu dòng lệnh — nghĩa là đã vào môi trường ảo.
+You should see the `(venv)` prefix at the start of your prompt — that means the virtual environment is active.
 
-### Bước 3 — Cài phụ thuộc
+### Step 3 — Install dependencies
 
 ```powershell
 pip install --upgrade pip
-pip install -r requirements.txt      # cài chính
-# hoặc khóa chặt phiên bản:
+pip install -r requirements.txt      # primary install
+# or the strictly pinned versions:
 pip install -r requirements.lock
 ```
 
-| File | Khi nào dùng |
+| File | When to use |
 |:---|:---|
-| `requirements.txt` | Cài linh hoạt, tự lấy bản mới tương thích |
-| `requirements.lock` | Cài **reproducible** — khóa đúng phiên bản đã test |
+| `requirements.txt` | Flexible install, pulls the newest compatible versions |
+| `requirements.lock` | **Reproducible** install — pins the exact tested versions |
 
-### Bước 4 — Chạy ứng dụng
+### Step 4 — Run the application
 
 ```powershell
 python eduplay_studio\app.py
 ```
 
-🎉 Cửa sổ **EduPlay Studio** sẽ mở. Ứng dụng chạy đầy đủ tính năng offline ngay —
-không cần cấu hình AI trước (xem mục 3).
+🎉 The **EduPlay Studio** window opens. Everything works offline right away —
+no AI configuration needed beforehand (see section 3).
 
 ---
 
-## 🤖 3. Kết nối AI (không cần key)
+## 🤖 3. AI connection (no key needed)
 
-| Mục | Bắt buộc | Mặc định |
+| Item | Required | Default |
 |:---|:---:|:---|
-| Máy chủ AI | ❌ | The code is not made public for security reasons. |
-| `GROQ_MODEL` (chỉ khi đổi model) | ❌ | `openai/gpt-oss-20b` |
+| AI server | ❌ | The code is not made public for security reasons. |
+| `GROQ_MODEL` (only to change the model) | ❌ | `openai/gpt-oss-20b` |
 
-Máy chủ AI riêng của EduPlay không được công bố trong mã nguồn này. Bạn có thể
-điền Base URL server OpenAI-compatible của riêng mình trong *Cài đặt → AI*,
-hoặc dùng API key riêng.
+EduPlay's own AI server is not published in this repository. You can enter your
+own OpenAI-compatible server's Base URL in *Settings → AI*, or use your own
+API key.
 
 ```powershell
-# Chỉ khi muốn ghim model
+# Only if you want to pin the model
 $env:GROQ_MODEL="openai/gpt-oss-20b"
 python eduplay_studio\app.py
 ```
 
-Trong **Cài đặt → AI** có thể:
-- Bật *Cho phép AI tra cứu internet* (WEB_SEARCH / WEB_FETCH) và *Cho phép tải ảnh
-  về và gán vào câu hỏi*.
-- Bấm **Test AI Server** — kiểm tra nhanh, có hiệu ứng "Đang kiểm tra..." và không
-  treo cửa sổ (request chạy nền).
+In **Settings → AI** you can:
+- Enable *Allow AI to browse the internet* (WEB_SEARCH / WEB_FETCH) and *Allow
+  downloading images and attaching them to questions*.
+- Press **Test AI Server** — a quick check with a "Checking..." effect that never
+  freezes the window (the request runs in the background).
 
-Máy chủ EduPlay (Render) là chính (server tự xoay key Groq/Gemini/Any-API/Nvidia
-phía server). Nếu chính không phản hồi, app tự thử chuỗi dự phòng theo thứ tự
-thực trong code: Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero —
-trạng thái từng bước hiện trong chat.
+The EduPlay server (Render) is primary (the server rotates Groq/Gemini/Any-API/Nvidia
+keys server-side). If the primary is unresponsive, the app tries the fallback chain in
+the exact order implemented in code: Any-API → Nvidia → Gemini → Qwen-UntUrF →
+UncloseAI → Empero — step-by-step status is shown in chat.
 
-Khi Edubot làm việc, mọi pha đều có hiệu ứng trong chat (bong 3 chấm + gạch trạng
-thái: *xác thực thiết bị → suy nghĩ → thử model → thực thi lệnh*) và không sinh
-tin nhắn rác — chỉ kết quả cuối mới thành tin nhắn.
+While Edubot works, every phase has in-chat effects (3-dot bubble + status line:
+*authenticating device → thinking → trying model → executing command*) and no junk
+messages — only the final result becomes a message.
 
-Bộ nhớ AI (chân dung người dùng + 5 tin gần nhất mỗi phiên) nằm ở
-`%APPDATA%\EduPlayStudio\ai_memory.json` — xóa file này (hoặc gõ `RESET_MEMORY`
-trong chat) để bắt đầu lại từ đầu.
+AI memory (user portrait + last 5 messages per session) lives at
+`%APPDATA%\EduPlayStudio\ai_memory.json` — delete the file (or type `RESET_MEMORY`
+in chat) to start fresh.
 
 <details>
-<summary>🔐 Lưu ý bảo mật</summary>
+<summary>🔐 Security notes</summary>
 
-- Key OpenAI/Gemini nếu bạn tự nhập được lưu **cục bộ**, không commit lên git.
-- Khi gửi log/ảnh cho người khác, hãy **che key**.
-- Token đăng ký thiết bị nằm ở `Documents\EduPlay\Settings\ai_proxy_token.txt`.
+- OpenAI/Gemini keys entered by you are stored **locally**, never committed to git.
+- When sharing logs/screenshots, **mask the keys**.
+- Device registration token lives at `Documents\EduPlay\Settings\ai_proxy_token.txt`.
 
 </details>
 
 ---
 
-## 🔌 4. Add-in PowerPoint
+## 🔌 4. PowerPoint add-in
 
-### Tự động (khuyên dùng)
+### Automatic (recommended)
 
-1. Mở **EduPlay Studio → ⚙️ Cài đặt → Add-in → Cài / Sửa Add-in**
-2. Chấp nhận **UAC** (Cho phép thay đổi thiết bị)
-3. **Khởi động lại PowerPoint**
-4. Tìm tab **EduPlay** trên Ribbon (nếu không thấy → kiểm tra `Add-ins`)
+1. Open **EduPlay Studio → ⚙️ Settings → Add-ins → Install / Repair Add-in**
+2. Accept the **UAC** prompt (allow device changes)
+3. **Restart PowerPoint**
+4. Look for the **EduPlay** tab on the Ribbon (if not visible → check `Add-ins`)
 
-### Thủ công (dành cho IT / triển khai phòng máy)
+### Manual (for IT / computer-lab deployments)
 
-| Loại Add-in | File | Yêu cầu |
+| Add-in type | File | Requirements |
 |:---|:---|:---|
-| **VSTO (MSI)** | `eduplay/resources/vsto_addin/EduPlayPowerPointAddin.msi` | VSTO Runtime, Office đã kích hoạt |
-| **COM (x64)** | `ppt_com_addin/EduPlayPowerPointAddin.sln` build `Release\|x64` | .NET 4.8, WebView2 |
+| **VSTO (MSI)** | `eduplay/resources/vsto_addin/EduPlayPowerPointAddin.msi` | VSTO Runtime, activated Office |
+| **COM (x64)** | Build `Release\|x64` from `ppt_com_addin/EduPlayPowerPointAddin.sln` | .NET 4.8, WebView2 |
 
-Registry mà COM Add-in đăng ký:
+Registry keys registered by the COM Add-in:
 
 ```
 HKCU\Software\Microsoft\Office\PowerPoint\Addins\EduPlay.PowerPointAddin.Connect
@@ -170,103 +170,103 @@ HKCU\Software\Microsoft\Office\PowerPoint\Addins\EduPlay.PowerPointAddin.Connect
 ```
 
 > [!IMPORTANT]
-> Office **chưa kích hoạt** có thể ẩn toàn bộ Add-in. Hãy kích hoạt Office trước.
+> **Unactivated** Office may hide all Add-ins. Activate Office first.
 
 ---
 
-## 🏗️ 5. Build bản phát hành + Installer
+## 🏗️ 5. Building a release + installer
 
-### 5.1 Build portable (Nuitka + Cython)
+### 5.1 Portable build (Nuitka + Cython)
 
 ```powershell
 .\build_release.bat
 ```
 
-- Yêu cầu: **Visual Studio Build Tools** → workload **Desktop development with C++** + Windows SDK.
-- Workspace cô lập: `build_nuitka/` (không làm bẩn mã nguồn).
-- Kết quả: `dist\EduPlayStudio\EduPlayStudio.exe` + thư viện (không đóng gói onefile để giữ Qt WebEngine ổn định).
+- Requires: **Visual Studio Build Tools** → the **Desktop development with C++** workload + Windows SDK.
+- Isolated workspace: `build_nuitka/` (keeps the source tree clean).
+- Result: `dist\EduPlayStudio\EduPlayStudio.exe` + libraries (not onefile-packaged to keep Qt WebEngine stable).
 
-### 5.2 Đóng gói Installer (Inno Setup 6)
+### 5.2 Installer packaging (Inno Setup 6)
 
 ```powershell
 .\build_installer.bat
 # → installer\EduPlay-Studio-v1.0.0-Setup.exe
 ```
 
-| Tùy chọn Installer | Mô tả |
+| Installer option | Description |
 |:---|:---|
-| `desktopicon` | Tạo shortcut Desktop |
-| `fileassoc` | Gắn `.eduplay` mở bằng Studio |
-| `addtopath` | Thêm vào PATH |
-| `firewall` | Thêm rule Windows Firewall |
+| `desktopicon` | Create a Desktop shortcut |
+| `fileassoc` | Associate `.eduplay` with Studio |
+| `addtopath` | Add to PATH |
+| `firewall` | Add a Windows Firewall rule |
 
 > [!TIP]
-> Script `setup.iss` đã cấu hình đa ngôn ngữ **EN/VI**, tự phát hiện bản cũ (Upgrade vs Clean Install) và dọn cache khi gỡ.
+> The `setup.iss` script is preconfigured for **EN/VI**, auto-detects old versions (Upgrade vs Clean Install) and cleans caches on uninstall.
 
 ---
 
-## 🧹 6. Gỡ cài đặt
+## 🧹 6. Uninstalling
 
-Mở **Cài đặt Windows → Ứng dụng → EduPlay Studio → Gỡ cài đặt**.
+Open **Windows Settings → Apps → EduPlay Studio → Uninstall**.
 
-Trình gỡ sẽ hỏi 2 lần:
+The uninstaller asks twice:
 
-1. **Xóa settings/cache?** → `Documents\EduPlay\PublishCache`, `%LOCALAPPDATA%\EduPlayStudio` (gồm `logs\`), ...
-2. **Xóa dự án?** → `Documents\EduPlay\Projects` & `Exports`
+1. **Delete settings/cache?** → `Documents\EduPlay\PublishCache`, `%LOCALAPPDATA%\EduPlayStudio` (including `logs\`), ...
+2. **Delete projects?** → `Documents\EduPlay\Projects` & `Exports`
 
-> ⚠️ `Documents\EduPlay\Settings` (chứa `ai_proxy_token`) **chỉ xóa khi chọn Gỡ sạch (cả 2 = Có)** — khi đó app cũng gửi lệnh xóa key trên server để cài lại tạo key mới.
+> ⚠️ `Documents\EduPlay\Settings` (containing `ai_proxy_token`) is **only deleted when you choose a clean uninstall (both = Yes)** — the app then also sends a server command to delete the device key, so a reinstall issues a new one.
 
 ---
 
-## 🛠️ 7. Gỡ rối thường gặp
+## 🛠️ 7. Common troubleshooting
 
 <details>
-<summary>❌ <code>python</code> không nhận / pip lỗi</summary>
+<summary>❌ <code>python</code> not recognized / pip errors</summary>
 
-- Cài Python từ https://www.python.org — tick **Add python.exe to PATH**.
-- Thử `py --version` thay vì `python`.
-- Chạy PowerShell **với quyền thường** (không cần Admin) khi tạo venv.
+- Install Python from https://www.python.org — tick **Add python.exe to PATH**.
+- Try `py --version` instead of `python`.
+- Run PowerShell **without admin rights** when creating the venv.
 
 </details>
 
 <details>
-<summary>❌ Edubot không phản hồi</summary>
+<summary>❌ Edubot not responding</summary>
 
-- Kiểm tra kết nối mạng (Edubot là tính năng **duy nhất** cần Internet).
-- Lần đầu máy chủ có thể đang khởi động — chờ vài giây rồi gửi lại.
-- Xem gạch trạng thái trong chat (mỗi pha: xác thực, suy nghĩ, thử model, thực thi
-  lệnh đều có hiệu ứng riêng).
-- Bấm **Test AI Server** trong **Cài đặt → AI** để kiểm tra nhanh.
-- Tắt app rồi mở lại để đăng ký thiết bị mới.
-- Truy vết sâu: log `[AI-STEP]` trong `%LOCALAPPDATA%\EduPlayStudio\logs\run.log`.
-- Mọi tính năng khác (soạn câu hỏi, xuất HTML, xuất link) vẫn chạy bình thường.
-
-</details>
-
-<details>
-<summary>❌ Build Nuitka báo thiếu compiler</summary>
-
-- Cài **Visual Studio Build Tools 2022** + **Desktop development with C++**.
-- Cài **Windows SDK** mới nhất.
-- Chạy `build_release.bat` từ **x64 Native Tools Command Prompt** nếu vẫn lỗi.
+- Check your internet connection (Edubot is the **only** feature that needs Internet).
+- On first use the server may be waking up — wait a few seconds and send again.
+- Watch the status line in chat (each phase: authentication, thinking, model, execution
+  has its own effect).
+- Press **Test AI Server** in **Settings → AI** for a quick check.
+- Restart the app to register the device again.
+- Deep tracing: `[AI-STEP]` logs in `%LOCALAPPDATA%\EduPlayStudio\logs\run.log`.
+- All other features (question editing, HTML export, web publishing) work normally.
 
 </details>
 
 <details>
-<summary>❌ PowerPoint không thấy Add-in</summary>
+<summary>❌ Nuitka build reports a missing compiler</summary>
 
-- Office phải **đã kích hoạt**.
-- Kiểm tra `Tệp → Tùy chọn → Add-ins → COM Add-ins → Đi...` — tick `EduPlay`.
-- Cài **WebView2 Evergreen Runtime** (COM Add-in).
-- Chạy lại **Cài / Sửa Add-in** trong Studio bằng **Run as Administrator**.
+- Install **Visual Studio Build Tools 2022** + **Desktop development with C++**.
+- Install the latest **Windows SDK**.
+- Run `build_release.bat` from the **x64 Native Tools Command Prompt** if it still fails.
 
 </details>
 
 <details>
-<summary>❌ Antivirus chặn <code>EduPlayStudio.exe</code></summary>
+<summary>❌ PowerPoint does not show the Add-in</summary>
 
-- Đây là false-positive do Nuitka. Thêm thư mục `dist\EduPlayStudio` vào **Exclusions** của Windows Defender / AV.
-- Hoặc build lại trên máy sạch.
+- Office must be **activated**.
+- Check `File → Options → Add-ins → COM Add-ins → Go...` — tick `EduPlay`.
+- Install the **WebView2 Evergreen Runtime** (COM Add-in).
+- Re-run **Install / Repair Add-in** in Studio with **Run as Administrator**.
+
+</details>
+
+<details>
+<summary>❌ Antivirus blocks <code>EduPlayStudio.exe</code></summary>
+
+- This is a false positive caused by Nuitka. Add the `dist\EduPlayStudio` folder to the **Exclusions** of Windows Defender / your AV.
+- Or rebuild on a clean machine.
 
 </details>
 
@@ -274,8 +274,8 @@ Trình gỡ sẽ hỏi 2 lần:
 
 <div align="center">
 
-Cần trợ giúp thêm? → bấm nút **?** trong app (mục *Trợ giúp*) · [SECURITY.md](SECURITY.md) · ✉️ support@eduplay-studio.io.vn
+Need more help? → click the **?** button in the app (the *Help* section) · [SECURITY.md](SECURITY.md) · ✉️ support@eduplay-studio.io.vn
 
-[⬆ Lên đầu trang](#-hướng-dẫn-cài-đặt)
+[⬆ Back to top](#-installation-guide)
 
 </div>

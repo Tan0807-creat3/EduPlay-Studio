@@ -2,7 +2,7 @@
 
 # 🎮 EduPlay Studio
 
-### Nền tảng tạo game học tập · AI-powered · Offline-first
+### Learning-game creation platform · AI-powered · Offline-first
 
 <p>
   <img src="https://img.shields.io/badge/version-1.0.0-6366F1?style=for-the-badge&labelColor=1E1B4B" alt="version"/>
@@ -13,58 +13,58 @@
 
 <p>
   <a href="https://github.com/Tan0807-creat3/EduPlay-Studio"><img src="https://img.shields.io/github/stars/Tan0807-creat3/EduPlay-Studio?style=social" alt="stars"/></a>
-  <a href="INSTALLATION.md"><img src="https://img.shields.io/badge/docs-hướng_dẫn-10B981?style=flat-square" alt="docs"/></a>
+  <a href="INSTALLATION.md"><img src="https://img.shields.io/badge/docs-guide-10B981?style=flat-square" alt="docs"/></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-EF4444?style=flat-square" alt="security"/></a>
 </p>
 
-> *Biến ý tưởng dạy học thành game tương tác chỉ trong vài phút — không cần biết code.*
+> *Turn teaching ideas into interactive games in minutes — no coding required.*
 
-[🚀 Bắt đầu ngay](#-cai-dat-nhanh) · [📖 Tài liệu](#-tai-lieu) · [🗺️ Lộ trình](ROADMAP.md) · [💬 Đóng góp](CONTRIBUTING.md)
+[🚀 Get started](#-quick-install) · [📖 Documentation](#-documentation) · [🗺️ Roadmap](ROADMAP.md) · [💬 Contribute](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-## ✨ Vì sao chọn EduPlay Studio?
+## ✨ Why EduPlay Studio?
 
 <table>
 <tr>
 <td width="33%" align="center">
 
-### 🤖 AI Trợ giảng
-**Edubot** tự sinh câu hỏi, đáp án & gợi ý qua máy chủ AI của EduPlay — không cần API key. Hiểu **59 lệnh** điều khiển app
+### 🤖 AI Teaching Assistant
+**Edubot** generates questions, answers & suggestions through EduPlay's own AI server — no API key needed. Understands **59 commands** that control the app
 
 </td>
 <td width="33%" align="center">
 
-### 🎨 Không cần code
-Soạn theo mẫu sẵn · Xem trước tức thì · Xuất HTML5 hoặc link web
+### 🎨 No code required
+Template-based editing · Instant preview · Export to HTML5 or a web link
 
 </td>
 <td width="33%" align="center">
 
 ### 🔌 PowerPoint Native
-Nhúng game trực tiếp vào slide, chạy offline với WebView2
+Embed games directly into slides, run offline with WebView2
 
 </td>
 </tr>
 <tr>
 <td align="center">
 
-### 📦 Offline 100%
-Game HTML5 tự chứa (single-file), chạy không cần mạng
+### 📦 100% Offline
+Self-contained HTML5 games (single file), play without internet
 
 </td>
 <td align="center">
 
-### 🧩 3 mẫu game
-Trắc nghiệm cổ điển · Bắt cá · Ai là triệu phú (3 quyền cứu trợ)
+### 🧩 3 game templates
+Classic quiz · Fish Catching · Who Wants to Be a Millionaire (3 lifelines)
 
 </td>
 <td align="center">
 
-### 🪟 Windows tối ưu
-Installer Inno Setup (EN/VI) · Tự kiểm tra cập nhật từ GitHub · Gỡ sạch
+### 🪟 Windows optimized
+Inno Setup installer (EN/VI) · Auto update check from GitHub · Clean uninstall
 
 </td>
 </tr>
@@ -72,239 +72,240 @@ Installer Inno Setup (EN/VI) · Tự kiểm tra cập nhật từ GitHub · Gỡ
 
 ---
 
-## 🧩 Tính năng đầy đủ
+## 🧩 Full feature list
 
-> Danh sách dưới đây kê khai **toàn bộ năng lực hiện tại của app bản 1.0.0 (chính thức)**.
+> The list below documents **the complete capabilities of version 1.0.0 (official release)**.
 
-### 🏠 Giao diện & Điều hướng
+### 🏠 Interface & Navigation
 
-| Tính năng | Chi tiết |
+| Feature | Details |
 |:---|:---|
-| **Trang chủ** | 3 thẻ hành động (Tạo mới · Chỉnh sửa · Chơi) với glyph `+`/`✎`/`▶`; hover nổi lên 5px với quầng sáng màu; 5 nút nhanh: Tạo mới · Mở gần đây · Import câu hỏi · Chơi dự án gần đây · Chụp ảnh màn hình (thu nhỏ app rồi mở Snipping Tool kiểu Win+Shift+S) |
-| **Duyệt dự án** | Lưới thẻ dự án tự xếp cột theo bề rộng; tìm kiếm tức thì, lọc theo mẫu / tag / "gần đây"; thẻ hiện lên rợp sóng khi vào màn; đổi tên · nhân bản · xóa · gắn tag |
-| **Chơi game** | Chọn dự án → tự dùng `{id}_preview.html`; xem trước ngay trong app bằng Qt WebEngine |
-| **Màn soạn** | 3 panel: danh sách câu hỏi · soạn nội dung · xem trước; nút Lưu · Hoàn tác · Làm lại · Xem trước · Xuất web · Xuất HTML · **Xuất đề thi (.docx)** |
-| **Chuyển cảnh & intro** | Fade mượt khi đổi màn; intro mở app: logo nở nhẹ + tiêu đề gradient gõ chữ + danh đề ghi công cuộn (chạy lại được) |
-| **Chat Edubot** | Tin nhắn nổi lên nhẹ; bong "AI đang làm việc" 3 chấm; gạch trạng thái từng bước (xác thực thiết bị → suy nghĩ → thử model → thực thi lệnh); đọc to phản hồi (Google TTS); nhập bằng giọng nói; nút **Đoạn chat mới** (✚) trên header — lưu bộ nhớ cuộc trò chuyện trước như khi tắt app rồi bắt đầu phiên mới |
-| **Trợ giúp** | Dialog 2 khung (mục lục + nội dung) theo chủ đề, 5 ngôn ngữ; `Ctrl+K` mở lệnh nhanh; `Ctrl+T` máy tính |
+| **Home screen** | 3 action cards (Create · Edit · Play) with `+`/`✎`/`▶` glyphs; hover lifts 5px with a colored glow; 5 quick buttons: Create · Open recent · Import questions · Play recent project · Take screenshot (minimizes the app then opens Snipping Tool, Win+Shift+S style) |
+| **Project browser** | Card grid auto-flows by width; instant search, filter by template / tag / "recent"; cards ripple in when entering the screen; rename · duplicate · delete · tag |
+| **Play games** | Pick a project → automatically uses `{id}_preview.html`; preview inside the app with Qt WebEngine |
+| **Editor** | 3 panels: question list · content editing · preview; buttons Save · Undo · Redo · Preview · Export web · Export HTML · **Export exam (.docx)** |
+| **Transitions & intro** | Smooth fades between screens; app intro: logo scales in + gradient title typewriter + scrolling credits (replayable) |
+| **Edubot chat** | Messages appear with a light animation; "AI is working" bubble with 3 dots; per-step status lines (authenticating device → thinking → trying model → executing command); read aloud (Google TTS); voice input; **New chat** button (✚) in the header — saves the previous conversation memory like closing the app, then starts a new session |
+| **Help** | Two-pane dialog (table of contents + content) by topic, in 5 languages; `Ctrl+K` quick commands; `Ctrl+T` calculator |
 
-### ✍️ Soạn câu hỏi (Editor)
+### ✍️ Question Editor
 
-| Tính năng | Chi tiết |
+| Feature | Details |
 |:---|:---|
-| **5 dạng câu hỏi** | Trắc nghiệm · Đúng/Sai · Điền chỗ trống · Ghép cặp · Trả lời ngắn (soạn trong editor Quiz/Millionaire) |
-| **Công thức Toán/Hóa** | Chèn LaTeX inline qua thanh ký hiệu (∑), render ảnh nét (supersample) đúng baseline dòng chữ, sửa tại chỗ với khung cấu trúc (phân số, mũ/chỉ số, căn, Σ/∏/∫, ngoặc, gạch trên) — tự co giãn theo font & DPI của từng máy |
-| **Media** | Gắn ảnh vào câu hỏi (file hoặc URL), AI tự tìm/tải ảnh khi được phép; media lưu theo dự án |
-| **Undo/Redo** | Nút trên editor + undo/redo ở mức dự án (snapshot nhiều bước) |
-| **Tự lưu + Backup** | Khoảng cách tự lưu cấu hình được; mỗi lần lưu ghi **backup xoay vòng**; file hỏng tự khôi phục từ backup hợp lệ mới nhất |
-| **Chống trùng câu hỏi** | Chuẩn hóa & so khớp khi thêm/sửa; lệnh `REMOVE_DUPLICATES` qua AI |
-| **Cấu hình trò chơi** | Thời gian/câu, điểm, trộn câu, giải thích, chế độ thi, nhạc... áp dụng cho bài tạo mới |
-| **Nhập câu hỏi** | `.docx` / `.doc` / `.pdf` / `.xlsx` / `.txt` + tải mẫu nhập từ Cài đặt |
-| **Xuất bản** | HTML5 single-file offline (bundle toàn bộ assets) · Xuất web Firebase (link công khai ~15 ngày, xuất lại ghi đè) · Quản lý link đã xuất trong app · **Xuất đề thi Word (.docx)** theo mẫu chuẩn (trắc nghiệm · điền từ · Đúng/Sai nhiều ý · tự luận) kèm **PHẦN ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM**, công thức toán dạng OMML, tổng điểm chuẩn hoá tối đa 100 |
-| **Thử nghiệm đáp án** | Millionaire có 3 quyền cứu trợ: 50:50 · Gọi điện · Hỏi khán giả |
+| **5 question types** | Multiple choice · True/False · Fill in the blank · Matching · Short answer (edited in the Quiz/Millionaire editor) |
+| **Math/Chemistry formulas** | Insert inline LaTeX via the symbol bar (∑), crisp supersampled rendering aligned to the text baseline, in-place editing with structure frames (fractions, exponents/subscripts, roots, Σ/∏/∫, brackets, overbar) — auto-scales with each machine's font & DPI |
+| **Media** | Attach images to questions (file or URL), the AI can find/download images when allowed; media is stored per project |
+| **Undo/Redo** | Editor buttons + project-level undo/redo (multi-step snapshots) |
+| **Autosave + Backup** | Configurable autosave interval; every save writes a **rotating backup**; corrupted files are auto-restored from the newest valid backup |
+| **Duplicate prevention** | Normalization & matching when adding/editing; `REMOVE_DUPLICATES` command via AI |
+| **Game configuration** | Time per question, points, shuffle, explanations, exam mode, music... applied to new projects |
+| **Question import** | `.docx` / `.doc` / `.pdf` / `.xlsx` / `.txt` + download import templates from Settings |
+| **Publishing** | Offline HTML5 single-file (bundles all assets) · Export web via Firebase (public link ~15 days, re-export overwrites) · Manage published links in-app · **Export exam as Word (.docx)** following the standard template (multiple choice · fill in the blank · multi-part True/False · essay) with an **ANSWER KEY & MARKING GUIDE**, math formulas as OMML, total score normalized to max 100 |
+| **Lifelines** | Millionaire has 3 lifelines: 50:50 · Phone-a-Friend · Ask the Audience |
 
 ### 🤖 Edubot (AI)
 
-| Tính năng | Chi tiết |
+| Feature | Details |
 |:---|:---|
-| **59 lệnh điều khiển app** | (cộng ~30 biến thể bí danh được chấp nhận như NEW_PROJECT, DEL_QUESTIONS, STATS…) CREATE_PROJECT · ADD_QUESTION · UPDATE_QUESTION · DELETE_QUESTION · DUPLICATE_QUESTION · SET_QUESTION_IMAGE · SEARCH_IMAGE · UPDATE_GAME_CONFIG · SET_QUESTION_TIME · SET_POINTS · ENABLE_SHUFFLE · SET_EXAM_MODE · SET_MUSIC · NAVIGATE · PREVIEW · EXPORT_HTML · EXPORT_WEB · SET_THEME · SET_LANGUAGE · SET_FONT · CALCULATE · TAKE_SCREENSHOT · WEB_SEARCH · WEB_FETCH · CLEAR_CHAT · RESET_MEMORY · AUTO_CREATE_FULL_PROJECT · SPLIT_DOCUMENT... (danh sách đầy đủ 59 lệnh trong prompt hệ thống) |
-| **Tự tạo dự án** | `AUTO_CREATE_FULL_PROJECT`: tạo dự án + sinh câu hỏi + (tùy chọn) gắn ảnh + xuất bản |
-| **Nghiên cứu web** | WEB_SEARCH / WEB_FETCH; cần nhiều nguồn (25+ trang) hệ thống tự nâng lên Groq Compound |
-| **Vision** | Gửi ảnh → mô tả → tự tạo câu hỏi từ ảnh |
-| **Dịch & tóm tắt** | Dịch câu hỏi (target: en mặc định, đặt qua lệnh) · tóm tắt dự án |
-| **Bộ nhớ 2 tầng** | Long-term (chân dung người dùng ≤ 800 ký tự) + session (5 tin người dùng gần nhất); tổng kết khi đóng app; file riêng `%APPDATA%\EduPlayStudio\ai_memory.json`; lệnh `RESET_MEMORY` |
-| **Chống lạm dụng** | Cooldown tự động khi gửi quá nhanh/lặp lại |
-| **Hiệu ứng khi làm việc** | Bong 3 chấm + gạch trạng thái cho **mọi** pha — không sinh tin nhắn rác giữa chừng, chỉ kết quả cuối thành tin nhắn |
-| **Chuỗi dự phòng AI** | Máy chủ EduPlay (Render) là chính (server tự xoay key Groq → Gemini → Any-API → Nvidia) → nếu server không phản hồi, app tự thử tuần tự: Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero (trạng thái từng bước hiện trong chat) |
+| **59 app-control commands** | (plus ~30 accepted alias variants such as NEW_PROJECT, DEL_QUESTIONS, STATS…) CREATE_PROJECT · ADD_QUESTION · UPDATE_QUESTION · DELETE_QUESTION · DUPLICATE_QUESTION · SET_QUESTION_IMAGE · SEARCH_IMAGE · UPDATE_GAME_CONFIG · SET_QUESTION_TIME · SET_POINTS · ENABLE_SHUFFLE · SET_EXAM_MODE · SET_MUSIC · NAVIGATE · PREVIEW · EXPORT_HTML · EXPORT_WEB · SET_THEME · SET_LANGUAGE · SET_FONT · CALCULATE · TAKE_SCREENSHOT · WEB_SEARCH · WEB_FETCH · CLEAR_CHAT · RESET_MEMORY · AUTO_CREATE_FULL_PROJECT · SPLIT_DOCUMENT... (full list of 59 commands in the system prompt) |
+| **Auto-create projects** | `AUTO_CREATE_FULL_PROJECT`: create project + generate questions + (optionally) attach images + publish |
+| **Web research** | WEB_SEARCH / WEB_FETCH; when many sources are needed (25+ pages) the system automatically upgrades to Groq Compound |
+| **Vision** | Send an image → describe → auto-generate questions from the image |
+| **Translate & summarize** | Translate questions (target: en by default, set via command) · summarize projects |
+| **Two-tier memory** | Long-term (user portrait ≤ 800 chars) + session (last 5 user messages); summarized when the app closes; separate file `%APPDATA%\EduPlayStudio\ai_memory.json`; `RESET_MEMORY` command |
+| **Abuse prevention** | Automatic cooldown when sending too fast / repeating |
+| **Working effects** | 3-dot bubble + status line for **every** phase — no junk messages mid-work, only the final result becomes a message |
+| **AI fallback chain** | The EduPlay server (Render) is primary (server rotates Groq → Gemini → Any-API → Nvidia keys) → if the server is unresponsive, the app tries in order: Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero (step-by-step status shown in chat) |
 
-### 🎨 Trải nghiệm & Trợ năng
+### 🎨 Experience & Accessibility
 
-| Tính năng | Chi tiết |
+| Feature | Details |
 |:---|:---|
-| **Dark / Light theme** | Đổi tức thì trong Cài đặt |
-| **5 ngôn ngữ** | Tiếng Việt · English · Français · Español · Deutsch (dự án ghi ngôn ngữ riêng, game xuất bản theo ngôn ngữ đó) |
-| **Font toàn app** | Chọn họ + cỡ trong *Cài đặt → Trình chỉnh sửa* — áp cho **mọi chữ** trong app |
-| **Trợ năng** | Cỡ chữ UI (%) · Tương phản cao · Giảm chuyển động (tắt animation toàn app) |
-| **Tự kiểm tra cập nhật** | Kiểm tra bản mới từ GitHub Releases, hỏi trước khi tải |
-| **System tray** | Biểu tượng khay hệ thống + thông báo Windows |
+| **Dark / Light theme** | Instant switch in Settings |
+| **5 languages** | Vietnamese · English · Français · Español · Deutsch (each project stores its own language, published games follow it) |
+| **App-wide font** | Pick family + size in *Settings → Editor* — applies to **all text** in the app |
+| **Accessibility** | UI font scale (%) · High contrast · Reduced motion (disables animations app-wide) |
+| **Update check** | Checks GitHub Releases for new versions, asks before downloading |
+| **System tray** | Tray icon + Windows notifications |
 
-### 🗄️ Dữ liệu & An toàn
+### 🗄️ Data & Safety
 
-| Tính năng | Chi tiết |
+| Feature | Details |
 |:---|:---|
-| **Backup xoay vòng** | Mỗi lần lưu ghi snapshot; tự khôi phục từ backup mới nhất hợp lệ khi file hỏng |
-| **Undo/redo dự án** | Nhiều bước, cả sau khi khôi phục backup |
-| **Quản lý link xuất bản** | Dialog liệt kê link máy này đã xuất; xuất lại cùng máy ghi đè link cũ |
-| **Chẩn đoán lỗi** | `%LOCALAPPDATA%\EduPlayStudio\logs\crash.log` + `run.log` (fallback vào Temp nếu không ghi được); thông báo hệ thống khi lỗi |
-| **Nhật ký AI từng bước** | `[AI-STEP]` in console/log để truy vết luồng xử lý |
+| **Rotating backup** | Snapshot on every save; auto-restore from the newest valid backup if the file is corrupted |
+| **Project undo/redo** | Multi-step, including after backup restore |
+| **Published links manager** | Dialog lists links published from this machine; re-exporting on the same machine overwrites the old link |
+| **Crash diagnostics** | `%LOCALAPPDATA%\EduPlayStudio\logs\crash.log` + `run.log` (falls back to Temp if not writable); system notifications on errors |
+| **AI step logs** | `[AI-STEP]` printed to console/log for tracing the processing flow |
 
 ---
 
-## 📑 Mục lục
+## 📑 Table of contents
 
-- [✨ Vì sao chọn EduPlay Studio?](#-vi-sao-chon-eduplay-studio)
-- [🧩 Tính năng đầy đủ](#-tinh-nang-day-du)
-- [🖼️ Giao diện](#️-giao-dien)
-- [⚡ Cài đặt nhanh](#-cai-dat-nhanh)
-- [🧠 Kết nối AI (Edubot)](#-ket-noi-ai-edubot)
-- [🔌 Tích hợp PowerPoint](#-tich-hop-powerpoint)
-- [📤 Xuất bản](#-xuat-ban)
-- [🏗️ Kiến trúc dự án](#️-kien-truc-du-an)
-- [📖 Tài liệu](#-tai-lieu)
-- [🤝 Đóng góp](#-dong-gop)
-- [📄 Giấy phép](#-giay-phep)
+- [✨ Why EduPlay Studio?](#-why-eduplay-studio)
+- [🧩 Full feature list](#-full-feature-list)
+- [🖼️ Interface](#️-interface)
+- [⚡ Quick install](#-quick-install)
+- [🧠 AI connection (Edubot)](#-ai-connection-edubot)
+- [🔌 PowerPoint integration](#-powerpoint-integration)
+- [📤 Publishing](#-publishing)
+- [🏗️ Project architecture](#️-project-architecture)
+- [📖 Documentation](#-documentation)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
 
 ---
 
-## 🖼️ Giao diện
+## 🖼️ Interface
 
 <div align="center">
 
-| Studio — Trình chỉnh sửa | Xem trước (Preview) | PowerPoint Add-in |
+| Studio — Editor | Preview | PowerPoint Add-in |
 |:---:|:---:|:---:|
-| *Soạn câu hỏi, media, logic* | *Chạy thử game tức thì* | *Nút EduPlay trên Ribbon* |
+| *Author questions, media, logic* | *Instant game preview* | *EduPlay tab on the Ribbon* |
 | `eduplay_studio/` | `WebEngine Preview` | `VSTO / COM Add-in` |
 
-> 💡 *Mẹo: Trong màn hình soạn, bấm **Xem trước** để chơi thử cả bài; `Ctrl+K` tìm nhanh lệnh, `Ctrl+T` máy tính.*
+> 💡 *Tip: In the editor, press **Preview** to try the whole lesson; `Ctrl+K` for quick commands, `Ctrl+T` for the calculator.*
 
 </div>
 
 ---
 
-## ⚡ Cài đặt nhanh
+## ⚡ Quick install
 
-### Yêu cầu hệ thống
+### System requirements
 
-| Thành phần | Yêu cầu |
+| Component | Requirement |
 |:---|:---|
-| **HĐH** | Windows 10 / 11 (64-bit, build ≥ 17763) |
-| **Python** | 3.10+ (khuyến nghị 3.12) |
-| **RAM / Ổ cứng** | ≥ 4 GB RAM · ≥ 1 GB trống |
-| **PowerPoint** | 2016+ (đã kích hoạt) — tùy chọn, cho Add-in |
-| **WebView2** | Evergreen Runtime — cho COM Add-in |
-| **Microphone** | Tùy chọn — cho nhập giọng nói trong chat |
+| **OS** | Windows 10 / 11 (64-bit, build ≥ 17763) |
+| **Python** | 3.10+ (3.12 recommended) |
+| **RAM / Disk** | ≥ 4 GB RAM · ≥ 1 GB free |
+| **PowerPoint** | 2016+ (activated) — optional, for the Add-in |
+| **WebView2** | Evergreen Runtime — for the COM Add-in |
+| **Microphone** | Optional — for voice input in chat |
 
-### ▶️ Cách 1: Chạy từ mã nguồn (dành cho dev)
+### ▶️ Option 1: Run from source (for developers)
 
 ```powershell
-# 1. Tạo môi trường ảo
+# 1. Create a virtual environment
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 
-# 2. Cài phụ thuộc
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Chạy (không cần cấu hình gì thêm)
+# 3. Run (no extra configuration needed)
 python eduplay_studio\app.py
 ```
 
 > [!TIP]
-> Dùng `requirements.lock` nếu muốn phiên bản phụ thuộc khóa chặt chẽ.
+> Use `requirements.lock` if you want strictly pinned dependency versions.
 
-### 📦 Cách 2: Bộ cài Windows (người dùng cuối)
+### 📦 Option 2: Windows installer (end users)
+
+Download the latest installer from [GitHub Releases](https://github.com/Tan0807-creat3/EduPlay-Studio/releases):
 
 ```powershell
-# Build bản portable
+# Build the standalone bundle
 .\build_release.bat        # → dist\EduPlayStudio\EduPlayStudio.exe
 
-# Đóng gói installer
+# Package the installer
 .\build_installer.bat      # → installer\EduPlay-Studio-Setup.exe
 ```
 
-Chi tiết xem [**INSTALLATION.md**](INSTALLATION.md).
+See [**INSTALLATION.md**](INSTALLATION.md) for details.
 
 ---
 
-## 🧠 Kết nối AI (Edubot)
+## 🧠 AI connection (Edubot)
 
-**The code is not made public for security reasons.** Máy chủ AI riêng của
-EduPlay không được công bố trong mã nguồn này. Bạn có thể tự triển khai một
-server OpenAI-compatible và điền Base URL trong *Cài đặt → AI*, hoặc dùng
-API key riêng của mình.
+**The code is not made public for security reasons.** EduPlay's own AI server is
+not published in this repository. You can deploy your own OpenAI-compatible
+server and enter its Base URL in *Settings → AI*, or use your own API key.
 
-| Tên biến | Bắt buộc | Mặc định | Mô tả |
+| Variable | Required | Default | Description |
 |:---|:---:|:---|:---|
-| — | ❌ | *(trống)* | Base URL server OpenAI-compatible tự triển khai |
-| `GROQ_MODEL` | — | model nhẹ mặc định | Ghi đè model khi cần |
+| — | ❌ | *(empty)* | Base URL of your self-hosted OpenAI-compatible server |
+| `GROQ_MODEL` | — | default light model | Override the model if needed |
 
 ```powershell
-# Chỉ khi muốn ghim model
+# Only if you want to pin the model
 $env:GROQ_MODEL="openai/gpt-oss-20b"
 ```
 
-Trong **Cài đặt → AI**:
-- **Test AI Server** — kiểm tra máy chủ, chạy nền với hiệu ứng "Đang kiểm tra..." (UI không treo)
-- *Cho phép AI tra cứu internet* — bật WEB_SEARCH / WEB_FETCH
-- *Cho phép tải ảnh về và gán vào câu hỏi* — AI tự gắn ảnh
+In **Settings → AI**:
+- **Test AI Server** — checks the server, runs in the background with a "Checking..." effect (UI never freezes)
+- *Allow AI to browse the internet* — enables WEB_SEARCH / WEB_FETCH
+- *Allow downloading images and attaching them to questions* — the AI attaches images automatically
 
-Khi AI làm việc, mọi pha đều có hiệu ứng trong chat (bong 3 chấm + gạch trạng
-thái) và **không** sinh tin nhắn rác giữa chừng — chỉ kết quả cuối mới thành tin
-nhắn. Máy chủ chính không phản hồi thì app tự thử chuỗi dự phòng theo thứ tự
-(Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero) và hiện trạng
-thái từng bước.
+While the AI works, every phase has in-chat effects (3-dot bubble + status line)
+and **no** junk messages in between — only the final result becomes a message. If
+the primary server is unresponsive, the app tries the fallback chain in order
+(Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero) and shows the
+step-by-step status.
 
-Bộ nhớ AI (chân dung người dùng + 5 tin gần nhất mỗi phiên) nằm ở
-`%APPDATA%\EduPlayStudio\ai_memory.json` — xóa file (hoặc gõ `RESET_MEMORY`
-trong chat) để bắt đầu lại từ đầu.
+AI memory (user portrait + last 5 messages per session) lives at
+`%APPDATA%\EduPlayStudio\ai_memory.json` — delete the file (or type
+`RESET_MEMORY` in chat) to start fresh.
 
 > [!CAUTION]
-> Key OpenAI/Gemini (nếu bạn tự nhập trong Cài đặt) được lưu cục bộ. **Không** commit lên git, và hãy che key khi gửi log/ảnh.
+> OpenAI/Gemini keys (if you enter them yourself in Settings) are stored locally. **Do not** commit them to git, and mask keys when sharing logs/screenshots.
 
 ---
 
-## 🔌 Tích hợp PowerPoint
+## 🔌 PowerPoint integration
 
 <div align="center">
 
 ```mermaid
 flowchart LR
-    A[EduPlay Studio] -->|Xuất HTML single-file| B[Import vào PPT]
-    B -->|GZip + CustomXMLParts| C[(File .pptx)]
-    C -->|Trình chiếu| D[WebView2 Overlay]
-    D -->|Tương tác| E[Học sinh chơi ngay trên slide]
+    A[EduPlay Studio] -->|Export single-file HTML| B[Import into PPT]
+    B -->|GZip + CustomXMLParts| C[(.pptx file)]
+    C -->|Slideshow| D[WebView2 Overlay]
+    D -->|Interaction| E[Students play right on the slide]
 ```
 
 </div>
 
-**Các bước:**
+**Steps:**
 
-1. Mở **EduPlay Studio → Cài đặt → Tiện ích bổ sung → Cài / Sửa Add-in**
-2. Chấp nhận hộp thoại **UAC** (quyền Admin)
-3. **Khởi động lại PowerPoint**
-4. Trên Ribbon tìm tab **EduPlay** (hoặc `Add-ins` nếu Office gom nhóm)
+1. Open **EduPlay Studio → Settings → Add-ins → Install / Repair Add-in**
+2. Accept the **UAC** prompt (admin rights)
+3. **Restart PowerPoint**
+4. On the Ribbon find the **EduPlay** tab (or `Add-ins` if Office groups it)
 
 <details>
-<summary>🛠️ Gỡ rối Add-in không hiện?</summary>
+<summary>🛠️ Add-in not showing? Troubleshooting</summary>
 
-- Kiểm tra Office đã **kích hoạt** (Office chưa active sẽ ẩn Add-in).
-- Vào `Tệp → Tùy chọn → Add-ins → COM Add-ins → Đi...` xem `EduPlay` có được tick không.
-- Với COM Add-in cần **WebView2 Runtime Evergreen** đã cài.
-- Chạy lại `Cài / Sửa Add-in` trong Studio với quyền Admin.
+- Make sure Office is **activated** (unactivated Office hides Add-ins).
+- Go to `File → Options → Add-ins → COM Add-ins → Go...` and check whether `EduPlay` is ticked.
+- The COM Add-in requires the **WebView2 Evergreen Runtime**.
+- Re-run `Install / Repair Add-in` in Studio with admin rights.
 
 </details>
 
-Tài liệu chi tiết: [`ppt_vsto_addin/README.md`](ppt_vsto_addin/README.md) · [`ppt_com_addin/README.md`](ppt_com_addin/README.md)
+Detailed docs: see the `ppt_vsto_addin/` and `ppt_com_addin/` modules in the full source distribution.
 
 ---
 
-## 📤 Xuất bản
+## 📤 Publishing
 
-| Định dạng | Mô tả | Chạy ở đâu |
+| Format | Description | Where it runs |
 |:---|:---|:---|
-| **🌐 HTML5 (nút cam)** | Gói offline: 1 file `.html` chứa toàn bộ assets | Trình duyệt, Zalo/Email, USB, PowerPoint |
-| **🔗 Link web (nút xanh)** | Xuất lên Firebase, nhận link chơi công khai (~15 ngày) | Trình duyệt, LMS — học sinh cần mạng |
+| **🌐 HTML5 (orange button)** | Offline bundle: a single `.html` file with all assets | Browser, Zalo/Email, USB, PowerPoint |
+| **🔗 Web link (green button)** | Publishes to Firebase, returns a public play link (~15 days) | Browser, LMS — students need internet |
 
-> Tất cả tài nguyên (ảnh, âm thanh, font) được **bundle** — gửi 1 file là chạy.
-> Xuất EXE/Native **chưa có nút trên giao diện** (code có, hàm `on_export_native`/
-> `on_export_exe` chưa được gắn vào nút nào), nên tài liệu không hướng dẫn dùng.
+> All resources (images, sounds, fonts) are **bundled** — send one file and it runs.
+> EXE/Native export **has no UI button yet** (the code exists; `on_export_native`/
+> `on_export_exe` is not wired to any button), so the docs do not cover it.
 
 ---
 
-## 🏗️ Kiến trúc dự án
+## 🏗️ Project architecture
 
 ```
 EDUPLAY-OFFLINE/
-├── eduplay_studio/          # Ứng dụng chính (PySide6)
+├── eduplay_studio/          # Main application (PySide6)
 │   ├── app.py               # Entry point
 │   ├── eduplay/
 │   │   ├── core/            # project_manager, export/import, ai_service,
@@ -312,58 +313,58 @@ EDUPLAY-OFFLINE/
 │   │   │                    # settings, math_render, ppt_vsto_addin_service
 │   │   ├── ui/              # screens (home/browser/player/editor...),
 │   │   │                    # widgets (chat, settings, center panel, math...),
-│   │   │                    # motion.py + visuals.py (hiệu ứng dùng chung)
-│   │   └── resources/       # QSS themes, i18n (5 ngôn ngữ), icons, fonts,
+│   │   │                    # motion.py + visuals.py (shared effects)
+│   │   └── resources/       # QSS themes, i18n (5 languages), icons, fonts,
 │   │                        # game HTML runtime, VSTO MSI
 │   └── tests/               # Unit tests (PySide6 offscreen)
 ```
 
-**Công nghệ chính:** `PySide6` · `Qt WebEngine` · `Nuitka + Cython` · `Inno Setup` · `VSTO / COM + WebView2` · Máy chủ AI tự đăng ký thiết bị (OpenAI-compatible, Render) + chuỗi dự phòng đa nhà cung cấp
+**Core technologies:** `PySide6` · `Qt WebEngine` · `Nuitka + Cython` · `Inno Setup` · `VSTO / COM + WebView2` · Self-registering AI server (OpenAI-compatible, Render) + multi-vendor fallback chain
 
 ---
 
-## 📖 Tài liệu
+## 📖 Documentation
 
-| Tài liệu | Mô tả |
+| Document | Description |
 |:---|:---|
-| [📥 INSTALLATION.md](INSTALLATION.md) | Hướng dẫn cài đặt & build chi tiết |
-| [🗺️ ROADMAP.md](ROADMAP.md) | Lộ trình các phiên bản kế tiếp |
-| [🔒 SECURITY.md](SECURITY.md) | Chính sách bảo mật & báo lỗi |
-| [📜 TERMS OF USE.md](TERMS%20OF%20USE.md) | Điều khoản sử dụng |
-| [🙏 ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) | Tri ân & nguồn cảm hứng |
-| [📝 CHANGELOG.md](CHANGELOG.md) | Lịch sử phiên bản (alpha → beta → rc → chính thức) |
+| [📥 INSTALLATION.md](INSTALLATION.md) | Detailed installation & build guide |
+| [🗺️ ROADMAP.md](ROADMAP.md) | Roadmap for upcoming versions |
+| [🔒 SECURITY.md](SECURITY.md) | Security policy & vulnerability reporting |
+| [📜 TERMS OF USE.md](TERMS%20OF%20USE.md) | Terms of use |
+| [🙏 ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) | Credits & inspiration |
+| [📝 CHANGELOG.md](CHANGELOG.md) | Version history (alpha → beta → rc → official) |
 
-> 📖 Hướng dẫn sử dụng chi tiết nằm **trong app**: bấm nút **?** ở góc trên-phải (mục *Trợ giúp*), hoặc bấm `Ctrl+K` rồi gõ "trợ giúp".
+> 📖 Detailed usage docs live **inside the app**: click the **?** button at the top-right (the *Help* section), or press `Ctrl+K` and type "help".
 
 ---
 
-## 🤝 Đóng góp
+## 🤝 Contributing
 
-EduPlay là dự án giáo dục — mọi đóng góp (code, tài liệu, thiết kế, phản hồi) đều quý giá!
+EduPlay is an education project — every contribution (code, docs, design, feedback) is valuable!
 
-- Đọc [CONTRIBUTING.md](CONTRIBUTING.md) để nắm quy trình, quy ước nhánh & commit.
-- Ý tưởng của bạn sẽ được ghi nhận trong **Contribution Notes** của bản phát hành kế tiếp.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, branch & commit conventions.
+- Your ideas will be credited in the **Contribution Notes** of the next release.
 
 > [!NOTE]
-> Nhánh đóng góp được xem là *đề xuất ý tưởng* — core team sẽ xem xét & tinh chỉnh để phù hợp định hướng chung.
+> Contribution branches are treated as *idea proposals* — the core team will review & refine them to fit the shared direction.
 
 ---
 
-## 📄 Giấy phép
+## 📄 License
 
-Dự án được cấp phép theo **PolyForm Noncommercial License 1.0.0** — xem [LICENSE](LICENSE).
+Licensed under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE).
 
-- ✅ Dùng cho cá nhân, giáo dục, nghiên cứu, phi lợi nhuận
-- ❌ Không dùng cho mục đích thương mại khi chưa có thỏa thuận
+- ✅ Personal, educational, research and non-profit use
+- ❌ Commercial use without an agreement
 
 ---
 
 <div align="center">
 
-**Được xây dựng với ❤️ cho giáo dục**
+**Built with ❤️ for education**
 
-*Scratch · GDevelop · Wordwall · Kahoot — những nguồn cảm hứng lớn*
+*Scratch · GDevelop · Wordwall · Kahoot — the great sources of inspiration*
 
-[⬆ Lên đầu trang](#-eduplay-studio)
+[⬆ Back to top](#-eduplay-studio)
 
 </div>

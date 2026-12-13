@@ -5,89 +5,91 @@ All notable changes to EduPlay Studio will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> Chu kỳ phát hành **1.0.0** đi qua các giai đoạn: `alpha → beta → rc1 → rc2 →
-> **1.0.0 (bản chính thức)**`. Các giai đoạn alpha/beta/rc là các mốc kiểm thử
-> nội bộ (không phát hành công khai), nên chỉ bản chính thức có ngày phát hành.
-> Toàn bộ tính năng liệt kê trong mục [1.0.0] đã được **kiểm chứng lại trực tiếp
-> trên mã nguồn** của bản phát hành.
+> The **1.0.0** release cycle went through the stages: `alpha → beta → rc1 → rc2 →
+> **1.0.0 (official)**`. The alpha/beta/rc stages were internal testing milestones
+> (never publicly released), so only the official release carries a date. Every
+> feature listed under [1.0.0] has been **re-verified directly against the source
+> code** of the release.
 
 ## [1.0.1] — 2026-12-12
 
-### Thêm mới
+### Added
 
-**Xuất đề thi (.docx)**
-- Nút **Xuất đề thi** trong trình chỉnh sửa (đặt trước nút Xuất lên web),
-  xuất đề theo mẫu chuẩn `docs/De_kiem_tra_mau_Toan_10.docx`: header
-  "ĐỀ KIỂM TRA / NĂM HỌC", ảnh tự căn chỉnh, không viền bảng.
-- Hỗ trợ đủ 4 dạng câu: trắc nghiệm · điền từ · **Đúng/Sai nhiều ý**
-  (mỗi ý một hàng Đúng/Sai) · tự luận (câu hỏi > 100 ký tự).
-- Luôn có **PHẦN ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM** cho mọi dạng câu; tổng điểm
-  chuẩn hoá tối đa **100 điểm**.
-- Công thức toán chuyển sang **OMML** (công thức gốc của Word) qua
-  `eduplay/core/math_omml.py` — cả trong đề lẫn đáp án.
-- Hiệu ứng loading khi lưu project + thông báo khi lưu xong; sửa lỗi
-  import đề có công thức MathType.
+**Exam export (.docx)**
+- **Export exam** button in the editor (placed before the Export-to-web button),
+  generating an exam from the standard template `docs/De_kiem_tra_mau_Toan_10.docx`:
+  "ĐỀ KIỂM TRA / NĂM HỌC" header, auto-fitted images, no table borders.
+- Supports all 4 question types: multiple choice · fill in the blank ·
+  **multi-part True/False** (each statement gets its own True/False row) ·
+  essay (questions > 100 characters).
+- Always includes the **ANSWER KEY & MARKING GUIDE** for every question type;
+  total score is normalized to a maximum of **100 points**.
+- Math formulas converted to **OMML** (native Word equations) via
+  `eduplay/core/math_omml.py` — in both the exam and the answer key.
+- Loading animation while saving a project + notification when done; fixed
+  importing exams containing MathType equations.
 
-**Add-in PowerPoint v1.0.25**
-- Xem trước game ngay trong **dải trang (thumbnail)** khi chỉnh sửa.
-- **Luôn luôn render** (bỏ điều kiện RAM); qua trang khác chỉ ẩn overlay,
-  quay lại hiện ngay không tải lại; nếu game đang chơi thì tự tải lại
-  đúng 1 lần để về trang có nút bắt đầu.
-- Preload sẵn trang kế trong trình chiếu — chuyển trang không chờ tải.
-- App **tự cài / tự nâng cấp add-in theo phiên bản** khi mở EduPlay Studio.
+**PowerPoint add-in v1.0.25**
+- Game preview right inside the **thumbnails pane** while editing.
+- **Always renders** (RAM condition removed); switching slides only hides the
+  overlay, returning shows it instantly without reloading; if the game was
+  mid-play, it reloads exactly once to return to the start screen.
+- Pre-renders the next slide in a slideshow — no waiting when switching.
+- The app **installs / upgrades the add-in automatically by version** when
+  EduPlay Studio opens.
 
-### Sửa lỗi
-- Dialog gỡ cài đặt bị chữ chồng chữ (TLabel AutoSize + WordWrap).
-- Treo máy khi build MSI (find của Git Bash trong PATH); MSI đóng gói
-  self-contained (EmbedCab).
+### Fixed
+- Uninstaller dialog had overlapping text (TLabel AutoSize + WordWrap).
+- Machine hangs when building the MSI (Git Bash `find` in PATH); the MSI is
+  now self-contained (EmbedCab).
 
-## [1.0.0] — Bản chính thức · 2026-11-21
+## [1.0.0] — Official release · 2026-11-21
 
-### Đã có trong bản phát hành (đối chiếu với mã nguồn)
+### Included in the release (verified against the source code)
 
-**Giao diện & điều hướng**
-- Trang chủ: 3 thẻ hành động (Tạo mới · Chỉnh sửa · Chơi, glyph `+`/`✎`/`▶`) +
-  5 nút nhanh (Tạo mới · Mở gần đây · Import câu hỏi · Chơi dự án gần đây ·
-  Chụp ảnh màn hình).
-- Duyệt dự án: lưới thẻ tự xếp cột, tìm kiếm tức thì, lọc theo mẫu / tag /
-  "gần đây", đổi tên · nhân bản · xóa · tag.
-- Chơi game: dùng `{id}_preview.html` của dự án, xem trước trong app (Qt WebEngine).
-- Màn soạn 3 panel với nút Lưu · Hoàn tác · Làm lại · Xem trước · Xuất web ·
-  Xuất HTML.
-- Trợ giúp dialog 2 khung theo chủ đề; `Ctrl+K` lệnh nhanh; `Ctrl+T` máy tính.
-- Dialog chọn loại mẫu khi tải mẫu nhập câu hỏi (xem mục Nhập câu hỏi).
+**Interface & navigation**
+- Home screen: 3 action cards (Create · Edit · Play, glyphs `+`/`✎`/`▶`) +
+  5 quick buttons (Create · Open recent · Import questions · Play recent project ·
+  Take screenshot).
+- Project browser: auto-flowing card grid, instant search, filter by template / tag /
+  "recent", rename · duplicate · delete · tag.
+- Play games: uses the project's `{id}_preview.html`, previewed in-app (Qt WebEngine).
+- 3-panel editor with Save · Undo · Redo · Preview · Export web · Export HTML buttons.
+- Two-pane topic-based Help dialog; `Ctrl+K` quick commands; `Ctrl+T` calculator.
+- Template-type chooser dialog when downloading question import templates (see Question import).
 
-**Soạn câu hỏi**
-- 5 dạng câu hỏi: trắc nghiệm · đúng/sai · điền chỗ trống · ghép cặp · trả lời
-  ngắn (soạn trong editor Quiz/Millionaire).
-- Công thức Toán/Hóa LaTeX inline (thanh ký hiệu ∑, render ảnh nét
-  supersample) **đúng baseline dòng chữ** — đồng bộ lúc gõ và lúc hiển thị
-  (neo theo baseline chữ trong ô, không phải mép ô) cho mọi cấu trúc: phân số,
-  mũ/chỉ số, căn, Σ/∏/∫, ngoặc `()[]{}|`, gạch trên/vectơ. Tự co giãn theo font
-  người dùng chọn trong Cài đặt và theo DPI máy (đã kiểm chứng 1.0/1.25/1.5).
-- Media: gắn ảnh (file/URL) vào câu hỏi, AI tự tìm/tải ảnh khi được phép.
-- Tự lưu (khoảng cách cấu hình được) + backup xoay vòng + tự khôi phục từ backup
-  hợp lệ mới nhất.
-- Undo/redo: nút trên editor + undo/redo mức dự án (snapshot nhiều bước).
-- Chống trùng câu hỏi (chuẩn hóa + so khớp; lệnh `REMOVE_DUPLICATES`).
-- Cấu hình trò chơi: thời gian/câu, điểm, trộn câu, giải thích, chế độ thi,
-  nhạc... áp dụng cho bài tạo mới.
-- Millionaire: 3 quyền cứu trợ (50:50 · Gọi điện · Hỏi khán giả).
-- Nhập câu hỏi: `.docx` / `.doc` / `.pdf` / `.xlsx` / `.txt` + tải mẫu nhập từ Cài đặt.
+**Question authoring**
+- 5 question types: multiple choice · true/false · fill in the blank · matching · short
+  answer (edited in the Quiz/Millionaire editor).
+- Inline LaTeX math/chemistry formulas (symbol bar ∑, supersampled crisp rendering)
+  **aligned to the text baseline** — consistent while typing and when displayed
+  (anchored to the text baseline inside the field, not the field edge) for every
+  structure: fractions, exponents/subscripts, roots, Σ/∏/∫, brackets `()[]{}|`,
+  overbars/vectors. Auto-scales with the user's font chosen in Settings and with the
+  machine's DPI (verified at 1.0/1.25/1.5).
+- Media: attach images (file/URL) to questions; the AI finds/downloads images when allowed.
+- Autosave (configurable interval) + rotating backups + auto-restore from the newest
+  valid backup.
+- Undo/redo: editor buttons + project-level undo/redo (multi-step snapshots).
+- Duplicate question prevention (normalization + matching; `REMOVE_DUPLICATES` command).
+- Game configuration: time per question, points, shuffle, explanations, exam mode,
+  music... applied to new projects.
+- Millionaire: 3 lifelines (50:50 · Phone-a-Friend · Ask the Audience).
+- Question import: `.docx` / `.doc` / `.pdf` / `.xlsx` / `.txt` + download import templates from Settings.
 
-**Xuất bản**
-- HTML5 single-file offline, bundle toàn bộ assets.
-- Xuất web Firebase, link công khai (~15 ngày TTL), xuất lại cùng máy ghi đè
-  link cũ; dialog quản lý link đã xuất.
-- Xuất EXE/Native: **code có nhưng chưa có nút nào trên giao diện gọi tới**
-  (`on_export_native` / `on_export_exe` chưa được gắn) — không được trình bày
-  như lựa chọn xuất.
+**Publishing**
+- Offline HTML5 single-file with all assets bundled.
+- Firebase web publishing with a public link (~15-day TTL); re-exporting from the same
+  machine overwrites the old link; dialog to manage published links.
+- EXE/Native export: **the code exists but no UI button calls it yet**
+  (`on_export_native` / `on_export_exe` are not wired up) — it is not presented
+  as an export option.
 
 **Edubot (AI)**
-- Máy chủ EduPlay riêng (The code is not made public for security reasons.) tự
-  đăng ký thiết bị theo máy — không cần API key.
-- **59 lệnh** điều khiển app (danh sách đầy đủ trong prompt hệ thống) + ~30
-  biến thể bí danh được chấp nhận ở bộ dispatch (NEW_PROJECT, PROJECT_OPEN,
+- EduPlay's own server (the code is not made public for security reasons.) self-registers
+  each device — no API key needed.
+- **59 commands** controlling the app (full list in the system prompt) + ~30
+  accepted alias variants in the dispatcher (NEW_PROJECT, PROJECT_OPEN,
   DEL_QUESTIONS, RENAME_PROJECT, SET_SCORE, PUBLISH, STATS, CLEAR_MEMORY…):
   CREATE_PROJECT, OPEN_PROJECT, LIST_PROJECTS, SEARCH_PROJECTS, GET_STATS,
   COUNT_QUESTIONS, LIST_QUESTIONS, READ_PROJECT_DETAILS, ADD_QUESTION,
@@ -102,121 +104,118 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   TAKE_SCREENSHOT, APP_INFO, CALCULATE, WEB_SEARCH, WEB_FETCH, SET_THEME,
   SET_LANGUAGE, SET_FONT, UPDATE_TAGS, ADD_TAG, REMOVE_TAG, CLEAR_CHAT,
   RESET_MEMORY, AUTO_CREATE_FULL_PROJECT, SPLIT_DOCUMENT.
-- Chuỗi dự phòng khi máy chủ chính không phản hồi (thứ tự thực trong code):
-  Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero (trạng thái từng
-  bước hiện trong chat). Máy chủ chính tự xoay key Groq/Gemini/Any/Nvidia phía
-  server.
-- `AUTO_CREATE_FULL_PROJECT`: tạo dự án + sinh câu hỏi + (tùy chọn) gắn ảnh.
-- WEB_SEARCH / WEB_FETCH; cần 25+ nguồn hệ thống tự nâng Groq Compound.
-- Vision: mô tả ảnh → tạo câu hỏi từ ảnh.
-- Dịch câu hỏi (mặc định target `en`, đặt qua payload) · tóm tắt dự án.
-- Bộ nhớ 2 tầng (`eduplay/core/memory_manager.py`): long-term (chân dung người
-  dùng ≤ 800 ký tự) + session (5 tin người dùng gần nhất), tổng kết khi đóng
-  app, file `%APPDATA%\EduPlayStudio\ai_memory.json`, lệnh `RESET_MEMORY`.
-- Cooldown tự động khi gửi quá nhanh/lặp lại.
-- Ghi đè model qua biến môi trường `GROQ_MODEL`.
+- Fallback chain when the primary server is unresponsive (actual order in code):
+  Any-API → Nvidia → Gemini → Qwen-UntUrF → UncloseAI → Empero (step-by-step
+  status shown in chat). The primary server rotates Groq/Gemini/Any/Nvidia keys server-side.
+- `AUTO_CREATE_FULL_PROJECT`: create project + generate questions + (optionally) attach images.
+- WEB_SEARCH / WEB_FETCH; with 25+ sources the system automatically upgrades to Groq Compound.
+- Vision: describe an image → generate questions from it.
+- Translate questions (default target `en`, set via payload) · summarize projects.
+- Two-tier memory (`eduplay/core/memory_manager.py`): long-term (user portrait
+  ≤ 800 chars) + session (last 5 user messages), summarized when the app
+  closes, stored in `%APPDATA%\EduPlayStudio\ai_memory.json`, `RESET_MEMORY` command.
+- Automatic cooldown when sending too fast / repeating.
+- Model override via the `GROQ_MODEL` environment variable.
 
-**Trải nghiệm, hiệu ứng & trợ năng**
-- Bộ hiệu ứng dùng chung (`eduplay/ui/motion.py`, `eduplay/ui/visuals.py`):
-  chuyển cảnh fade khi đổi màn; editor đổi tab/trang fade nhẹ; thẻ vào màn bay
-  lên rợp sóng; hover nở quầng sáng + nhấc thẻ 5px; dialog (Cài đặt, Command
-  Palette, Tạo dự án) mở bằng fade + nâng nhẹ; toast/thông báo trượt + mờ dần.
-- Intro mở app: logo nở nhẹ 94%→100%, nền mờ dần hiện ra, tiêu đề gradient gõ
-  chữ, danh đề ghi công cuộn có hiệu ứng che theo biên; chạy lại được.
-- Hiệu ứng "AI đang làm việc": bong 3 chấm + gạch trạng thái cho mọi pha
-  (xác thực thiết bị, đọc đính kèm, suy nghĩ, thử model, thực thi lệnh, dịch,
-  tóm tắt, phân tích ảnh) — **không sinh tin nhắn rác giữa chừng**, bong chỉ
-  tắt khi AI thật sự xong.
-- Test AI Server trong Cài đặt: chạy nền (thread), nút "Đang kiểm tra..." chấm
-  động, i18n 5 ngôn ngữ.
-- Font toàn app: họ + cỡ chọn trong *Cài đặt → Trình chỉnh sửa* áp cho mọi chữ
-  (giao diện, chat, bubble trạng thái, coach marks, preview, ô soạn nội dung,
-  cả hàng đáp án/ghép cặp thêm mới).
-- Dark/light theme; 5 ngôn ngữ UI (Việt/Anh/Pháp/Tây Ban Nha/Đức).
-- Trợ năng: cỡ chữ UI (%), tương phản cao, giảm chuyển động (tắt animation toàn app).
-- Nhập giọng nói (SpeechRecognition) + đọc to phản hồi (Google TTS).
-- Tự kiểm tra cập nhật từ GitHub Releases (`eduplay/core/update_checker.py`).
-- System tray + thông báo Windows.
-- Coach marks onboarding từng màn + mục "what's new" sau startup.
+**Experience, effects & accessibility**
+- Shared effect library (`eduplay/ui/motion.py`, `eduplay/ui/visuals.py`):
+  fade transitions between screens; light fades for editor tab/page switches; cards
+  ripple up when entering a screen; hover glow + 5px lift; dialogs (Settings, Command
+  Palette, Create project) open with fade + slight lift; toasts/notifications slide + fade.
+- App intro: logo scales gently 94%→100%, background fades in, gradient typewriter
+  title, scrolling credits with edge masking; replayable.
+- "AI is working" effects: 3-dot bubble + status line for every phase
+  (device authentication, reading attachments, thinking, trying models, executing commands, translation,
+  summarization, image analysis) — **no junk messages mid-work**; the bubble only
+  closes when the AI is truly done.
+- Test AI Server in Settings: runs in the background (thread), "Checking..." button with
+  animated dots, i18n in 5 languages.
+- App-wide font: family + size chosen in *Settings → Editor* applies to all text
+  (UI, chat, status bubbles, coach marks, preview, the content field,
+  including newly added answer/matching rows).
+- Dark/light theme; 5 UI languages (Vietnamese/English/French/Spanish/German).
+- Accessibility: UI font scale (%), high contrast, reduced motion (disables animations app-wide).
+- Voice input (SpeechRecognition) + read-aloud responses (Google TTS).
+- Update check from GitHub Releases (`eduplay/core/update_checker.py`).
+- System tray + Windows notifications.
+- Coach-mark onboarding for each screen + a "what's new" section after startup.
 
-**Dữ liệu & an toàn**
-- Backup xoay vòng + khôi phục tự động; undo/redo dự án.
-- Chẩn đoán: `%LOCALAPPDATA%\EduPlayStudio\logs\crash.log` + `run.log`
-  (fallback Temp); log `[AI-STEP]` cho luồng AI.
-- Đóng gói: Nuitka + Cython build, Inno Setup installer (EN/VI; desktopicon /
-  fileassoc `.eduplay` / addtopath / firewall; gỡ sạch có chọn lọc thư mục
-  `Documents\EduPlay`).
+**Data & safety**
+- Rotating backups + automatic restore; project undo/redo.
+- Diagnostics: `%LOCALAPPDATA%\EduPlayStudio\logs\crash.log` + `run.log`
+  (Temp fallback); `[AI-STEP]` logs for the AI flow.
+- Packaging: Nuitka + Cython build, Inno Setup installer (EN/VI; desktopicon /
+  `.eduplay` fileassoc / addtopath / firewall; selective clean uninstall of
+  `Documents\EduPlay` folders).
 
 ### Added
-- **Nút "Đoạn chat mới" (✚) trên header chat**: bấm để bắt đầu phiên trò
-  chuyện mới — app LƯU BỘ NHỚ cuộc trò chuyện trước trước (tóm tắt session vào
-  bộ nhớ dài hạn, y hệt khi tắt app) rồi mới xoá hội thoại; đang bận thì báo
-  chờ, không mất dữ liệu. Tooltip theo 5 ngôn ngữ.
-- **Quyền hạn Edubot rõ ràng**: được cấp quyền đầy đủ để điều khiển app và đọc
-  mọi dữ liệu trong app khi cần (câu hỏi, đáp án, giải thích, ảnh, cấu hình
-  game, dự án, bộ nhớ) — không cần xin phép; chủ động dùng lệnh đọc trước
-  (LIST_QUESTIONS / READ_PROJECT_DETAILS / GET_STATS) khi cần nội dung thực.
-- **Phân tích trước khi làm**: Edubot tự phân tích yêu cầu (mục tiêu → đối
-  tượng tác động → chuỗi lệnh cần dùng → hỏi lại nếu thiếu thông tin) trước
-  khi thực thi, làm tuần tự, kết quả cuối tóm tắt rõ những gì đã làm.
+- **"New chat" button (✚) on the chat header**: starts a new conversation —
+  the app SAVES the previous conversation's MEMORY first (summarizes the session into
+  long-term memory, exactly like closing the app) before clearing the dialogue; if busy,
+  it asks you to wait, so no data is lost. Tooltips in 5 languages.
+- **Clear Edubot permissions**: granted full permission to control the app and read
+  any in-app data when needed (questions, answers, explanations, images, game
+  configuration, projects, memory) — without asking; proactively uses read commands
+  (LIST_QUESTIONS / READ_PROJECT_DETAILS / GET_STATS) when it needs real content.
+- **Analyze before acting**: Edubot analyzes the request first (goal → affected
+  targets → command sequence needed → ask back if information is missing) before
+  executing, works sequentially, and the final result clearly summarizes what was done.
 
 ### Fixed
-- **Edubot "không phản hồi"** (nguyên nhân thật, chẩn đoán ngày 2026-11-29):
-  (1) prompt hệ thống ~4.900 tokens + trả lời ~1.200 = sát trần 8.000 TPM của
-  Groq LIGHT → 1-2 tin nhắn/phút là 429, xoay 5 key đều nóng; (2) chuỗi dự
-  phòng client gồm Toàn provider đã chết (Qwen-UntUrF đóng beta, UncloseAI
-  404, Empero 404, model Nvidia `gemma-4-31b-it` và `deepseek-v4-pro-0813`
-  hết vòng đời 410) — mỗi lần chủ hỏng nhẹ là đốt ~60s im lặng. Đã sửa:
-  nén prompt ~25% (4.900 → ~3.700 tokens, giữ nguyên toàn bộ 59 lệnh + kiến
-  thức vị trí nút), sửa model Nvidia còn sống (`gemma-3-12b-it`,
-  `nemotron-3-nano-omni-30b-a3b-reasoning`), thêm **circuit breaker** (provider
-  chết bị bỏ qua 10 phút thay vì đốt thời gian mỗi lần), **warm-up ngầm** đánh
-  thức server Render lúc mở app/lúc mở chat sau ≥9 phút nhàn rỗi, báo rõ
-  trạng thái khi thử lại ("Kết nối chậm, đang thử lại 2/3…" thay vì im lặng)
-  và **đồng hồ đợi (Xs)** trên bong trạng thái. Server gateway cũng cần deploy
-  lại để sửa mapping model Nvidia phía server.
-- **Edubot thao tác nhầm dự án**: `load_project()` của ProjectManager có tác
-  dụng phụ tự gán "dự án hiện tại" — bất kỳ chỗ nào đọc một dự án khác (liệt
-  kê, chi tiết, xuất bản…) đều kéo "dự án hiện tại" đi theo, nên AI thêm/sửa
-  câu hỏi nhầm vào dự án trước đó hoặc dự án đầu tiên. Giờ `load_project` là
-  đọc thuần tinh; "dự án hiện tại" chỉ thay đổi khi mở/lưu trong trình soạn
-  (nguồn sự thật là gì đang hiển thị trên editor). Mọi lệnh thao tác nội dung
-  áp lên dự án ĐANG MỞ; nếu chưa mở dự án nào, Edubot hỏi lại trước khi làm.
-- **Lộ JSON thô trong chat Edubot**: regex dọn hiển thị `TOOL: {.*?}` dừng ở
-  `}` đầu tiên — options chứa LaTeX có ngoặc (`x^{1/2}`, `e^{x}…`) làm lệnh bị
-  cắt giữa chừng, phần đuôi (`correct_answer`, `explanation`…) leaked vào
-  bong bóng chat. Thay bằng bộ cắt cân bằng ngoặc (tôn trọng chuỗi + escape).
-- **Công thức nhỏ bị kéo giãn méo**: công thức tự nhiên nhỏ hơn 26×26 (x², 2³,
-  mẫu chưa điền…) bị chốt cưỡng bức lên kích thước tối thiểu rồi Qt scale lên
-  full ô → thành ô vuông méo/trống. Giờ dùng kích thước tự nhiên; ô giữ chỗ
-  26×26 chỉ dành cho mẫu Σ vừa chèn.
-- **Công thức, ngoặc () [] {} treo trên dòng**: khoảng dưới-baseline khi
-  render tính theo `max(độ sâu cây, descent)` — chỉ trùng khớp ngẫu nhiên với
-  phân số; giờ giải theo quy tắc căn AlignBottom của Qt:
-  `reserve = max(độ sâu cây, ascent − 2×descent chữ)`.
-- **Khung soạn công thức lệch 3 tầng**: (1) neo theo đáy ô thay vì baseline
-  CHỮ trong ô (QLineEdit căn giữa); (2) node ngoặc/gạch/Σ không được nhận diện
-  → rơi về canh giữa kiểu cũ; (3) cẩn trọng nét đứt ô rỗng lệch 2px. Giờ đo
-  baseline THẬT từ layout mỗi lần đặt khung — đúng trên mọi máy/DPI.
-- **Cỡ font người dùng bị theme QSS đè**: `QWidget { font-size: 14px }` thắng
-  `setFont` → cỡ chọn trong Cài đặt không thật sự áp lên ô nội dung khi theme
-  bật. Giờ tiêm font vào stylesheet của chính widget (ưu tiên cao nhất).
-- **First-time flow bị che ở instance sau**: cache SettingsManager dùng chung
-  giữ cờ "file tồn tại khi load" cũ — instance thứ hai thấy file ĐÃ được tạo
-  bởi instance đầu nhưng vẫn báo chưa tồn tại. Giờ kiểm tra lại đĩa khi cache
-  hit.
-- Font cài đặt chưa bao giờ được áp dụng: khối cập nhật tiêu đề/ngôn ngữ bị dán
-  lộn vào `_apply_global_accessibility_font` và luôn raise `NameError` (tách
-  thành `_refresh_language_ui_after_settings()`).
-- Bong trạng thái chat chưa bao giờ hiện: `set_status` dùng `_app_family` chưa
-  định nghĩa → `NameError` mỗi lần.
-- Ghost card không bị remove khỏi layout khi re-render lưới dự án.
-- Cửa sổ 1000px giờ xếp ngang đủ 3 thẻ (ngưỡng responsive 820px); thẻ không còn
-  chỉ cao dần (`_sync_card_heights`).
-- Qt 6.11: stylesheet `QScrollArea` phải đặt trực tiếp lên viewport.
-- Lỗi ô vuông font trong chat: chuẩn hóa ①②③/1️⃣ về `1.` ASCII.
+- **Edubot "unresponsive"** (real cause, diagnosed 2026-11-29):
+  (1) the system prompt was ~4,900 tokens + ~1,200-token answers = right at Groq LIGHT's
+  8,000 TPM cap → 1-2 messages/minute triggered 429s, burning through all 5 rotating keys;
+  (2) the client fallback chain contained dead providers (Qwen-UntUrF closed to beta, UncloseAI
+  404, Empero 404, the Nvidia models `gemma-4-31b-it` and `deepseek-v4-pro-0813`
+  past their 410 lifecycle) — every minor primary failure burned ~60s of silence. Fixes:
+  compressed the prompt ~25% (4,900 → ~3,700 tokens, keeping all 59 commands + button-location
+  knowledge), switched to living Nvidia models (`gemma-3-12b-it`,
+  `nemotron-3-nano-omni-30b-a3b-reasoning`), added a **circuit breaker** (dead providers
+  are skipped for 10 minutes instead of burning time each attempt), **background warm-up**
+  pinging the Render server at app open / when reopening chat after ≥9 minutes idle, clear
+  status when retrying ("Slow connection, retrying 2/3…" instead of silence) and a
+  **countdown timer (Xs)** on the status bubble. The server gateway also needed a redeploy
+  to fix the Nvidia model mapping server-side.
+- **Edubot operating on the wrong project**: `ProjectManager.load_project()` had the side
+  effect of assigning "the current project" — any code reading a different project (list,
+  details, publishing…) dragged "the current project" along, so AI-added/edited questions
+  landed in the previous or first project. `load_project` is now a pure read; "the current
+  project" only changes when opening/saving in the editor (the source of truth is what is
+  displayed in the editor). All content commands apply to the OPEN project; if none is open,
+  Edubot asks before acting.
+- **Raw JSON leaked into the Edubot chat**: the `TOOL: {.*?}` display-cleaning regex stopped at
+  the first `}` — options containing LaTeX braces (`x^{1/2}`, `e^{x}…`) truncated the command,
+  leaking the tail (`correct_answer`, `explanation`…) into the chat bubble. Replaced with a
+  balanced-brace matcher (respecting strings + escapes).
+- **Small formulas stretched into distortion**: formulas naturally smaller than 26×26 (x², 2³,
+  empty templates…) were force-fitted to a minimum size then Qt-scaled to the full cell →
+  distorted/empty squares. Now natural sizes are used; the 26×26 placeholder cell is only for
+  freshly inserted Σ templates.
+- **Formulas and () [] {} brackets hanging above the line**: the under-baseline space was
+  computed as `max(tree depth, descent)` — which only coincidentally matched fractions; now it
+  follows Qt's AlignBottom root rule:
+  `reserve = max(tree depth, text ascent − 2×descent)`.
+- **Formula input frame misaligned in 3 ways**: (1) anchored to the field's bottom instead of the
+  TEXT baseline (QLineEdit centers text); (2) bracket/overbar/Σ nodes were not recognized
+  → fell back to the old center alignment; (3) 2px offset of the dashed empty-cell frame. The frame
+  now measures the REAL baseline from the layout every time — correct on every machine/DPI.
+- **User font size overridden by theme QSS**: `QWidget { font-size: 14px }` beats
+  `setFont` → the size chosen in Settings never actually applied to the content field with a theme
+  enabled. The font is now injected into the widget's own stylesheet (highest priority).
+- **First-time flow hidden in the second instance**: the shared SettingsManager cache kept a stale
+  "file existed on load" flag — the second instance saw the file CREATED by the first but still
+  reported it as missing. The disk is now re-checked on cache hits.
+- Settings font never applied: a title/language update block was pasted into
+  `_apply_global_accessibility_font` and always raised `NameError` (extracted into
+  `_refresh_language_ui_after_settings()`).
+- Chat status bubble never appeared: `set_status` used an undefined `_app_family` → `NameError` every time.
+- Ghost cards were not removed from the layout when re-rendering the project grid.
+- A 1000px window now fits all 3 cards side by side (responsive threshold 820px); cards no longer
+  grow taller one after another (`_sync_card_heights`).
+- Qt 6.11: the `QScrollArea` stylesheet must be set directly on the viewport.
+- Font tofu boxes in chat: ①②③/1️⃣ normalized to ASCII `1.`.
 
 ### Notes
-- PowerPoint add-ins có thể yêu cầu Office đã kích hoạt + khởi động lại PowerPoint.
-- Link web hết hạn sau ~15 ngày; xuất lại từ cùng máy ghi đè link cũ.
-- Xuất EXE/Native có code nhưng chưa bộc lộ trên UI (xem mục Xuất bản).
+- PowerPoint add-ins may require activated Office + restarting PowerPoint.
+- Web links expire after ~15 days; re-exporting from the same machine overwrites the old link.
+- EXE/Native export exists in code but is not exposed in the UI (see Publishing).

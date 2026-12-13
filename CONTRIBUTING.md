@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🤝 Đóng góp cho EduPlay Studio
+# 🤝 Contributing to EduPlay Studio
 
-### Mọi đóng góp — dù là code, tài liệu hay một góp ý nhỏ — đều đáng trân trọng
+### Every contribution — code, documentation, or a small suggestion — is deeply valued
 
 <p>
   <img src="https://img.shields.io/badge/contributions-welcome-10B981?style=for-the-badge" alt="welcome"/>
@@ -10,150 +10,150 @@
   <img src="https://img.shields.io/badge/license-PolyForm_NC-0EA5E9?style=flat-square" alt="license"/>
 </p>
 
-[💡 Ý tưởng](https://github.com/Tan0807-creat3/EduPlay-Studio/issues) · [🐛 Báo lỗi](https://github.com/Tan0807-creat3/EduPlay-Studio/issues/new) · [⬅ Về README](README.md)
+[💡 Ideas](https://github.com/Tan0807-creat3/EduPlay-Studio/issues) · [🐛 Report a bug](https://github.com/Tan0807-creat3/EduPlay-Studio/issues/new) · [⬅ Back to README](README.md)
 
 </div>
 
 ---
 
-> **Tinh thần EduPlay:** Rõ ràng hơn hào nhoáng · Giá trị giáo dục là ưu tiên · Bền vững dài hạn.
+> **EduPlay spirit:** Clarity over flash · Educational value comes first · Long-term sustainability.
 >
-> Mã nguồn được chia sẻ theo **PolyForm Noncommercial 1.0.0** — xem [`LICENSE`](LICENSE).
-> Nhánh bạn gửi được xem là **đề xuất ý tưởng**; core team sẽ xem xét, tinh chỉnh và đưa vào bản chính thức theo định hướng chung.
-> Tên bạn sẽ được ghi nhận trong **Contribution Notes** của bản phát hành kế tiếp & trang tri ân.
+> The source is shared under **PolyForm Noncommercial 1.0.0** — see [`LICENSE`](LICENSE).
+> Branches you submit are treated as **idea proposals**; the core team reviews, refines, and merges them into official releases according to the shared direction.
+> Your name will be credited in the **Contribution Notes** of the next release & on the credits page.
 
 ---
 
-## 📑 Mục lục
+## 📑 Table of contents
 
-- [🔗 Liên kết dự án](#-liên-kết-dự-án)
-- [🌱 Cách bạn có thể đóng góp](#-cách-bạn-có-thể-đóng-góp)
-- [🔄 Quy trình đóng góp](#-quy-trình-đóng-góp)
-- [🌿 Quy ước nhánh](#-quy-ước-nhánh)
-- [📝 Quy ước commit](#-quy-ước-commit)
-- [🎨 Phong cách code](#-phong-cách-code)
-- [🧪 Chạy test](#-chạy-test)
-- [🌐 Ngôn ngữ](#-ngôn-ngữ)
-- [✅ Checklist trước khi gửi PR](#-checklist-trước-khi-gửi-pr)
+- [🔗 Project links](#-project-links)
+- [🌱 Ways to contribute](#-ways-to-contribute)
+- [🔄 Contribution workflow](#-contribution-workflow)
+- [🌿 Branch conventions](#-branch-conventions)
+- [📝 Commit conventions](#-commit-conventions)
+- [🎨 Code style](#-code-style)
+- [🧪 Running tests](#-running-tests)
+- [🌐 Languages](#-languages)
+- [✅ Pre-PR checklist](#-pre-pr-checklist)
 
 ---
 
-## 🔗 Liên kết dự án
+## 🔗 Project links
 
-| Kênh | Liên kết |
+| Channel | Link |
 |:---|:---|
-| **Repository** | `https://github.com/Tan0807-creat3/EduPlay-Studio` *(đặt URL đúng cho bản phân phối của bạn)* |
-| **Issues** | [Mở issue mới](https://github.com/Tan0807-creat3/EduPlay-Studio/issues/new) |
-| **Pull Requests** | [Danh sách PR](https://github.com/Tan0807-creat3/EduPlay-Studio/pulls) |
+| **Repository** | `https://github.com/Tan0807-creat3/EduPlay-Studio` *(set the correct URL for your distribution)* |
+| **Issues** | [Open a new issue](https://github.com/Tan0807-creat3/EduPlay-Studio/issues/new) |
+| **Pull Requests** | [PR list](https://github.com/Tan0807-creat3/EduPlay-Studio/pulls) |
 
 ---
 
-## 🌱 Cách bạn có thể đóng góp
+## 🌱 Ways to contribute
 
-### 👥 Không cần viết code
+### 👥 No coding needed
 
-| Việc bạn có thể làm | Giá trị |
+| What you can do | Value |
 |:---|:---|
-| Trả lời câu hỏi, tham gia thảo luận trong Issues | Giúp cộng đồng học hỏi lẫn nhau |
-| Test lại bug trên máy mình & xác nhận | Giúp dev tái hiện lỗi nhanh |
-| Đặt câu hỏi làm rõ cho issue mơ hồ | Làm spec rõ ràng hơn |
-| Gợi ý từ ngữ, tên biến, luồng UX tốt hơn | Nâng trải nghiệm giáo viên/học sinh |
-| Phản hồi dưới góc nhìn **người dạy / người học** | Giữ dự án đúng mục tiêu giáo dục |
+| Answer questions and join discussions in Issues | Helps the community learn from each other |
+| Reproduce bugs on your machine & confirm them | Helps devs reproduce issues quickly |
+| Ask clarifying questions on vague issues | Makes specs clearer |
+| Suggest better wording, variable names, UX flows | Improves the teacher/student experience |
+| Give feedback from the **teacher's / learner's** perspective | Keeps the project aligned with its educational goals |
 
-> 💬 *Giao tiếp rõ ràng có giá trị như code sạch.*
+> 💬 *Clear communication is as valuable as clean code.*
 
-### 💻 Đóng góp code
+### 💻 Contributing code
 
-Bắt đầu nhỏ, tập trung. Gợi ý theo nhãn:
+Start small, stay focused. Browse by label:
 
-| Nhãn | Ý nghĩa | Link |
+| Label | Meaning | Link |
 |:---|:---|:---|
-| `good first issue` | Nhiệm vụ thân thiện cho người mới | [Xem](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3A%22good+first+issue%22) |
-| `help wanted` | Cần trợ giúp | [Xem](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3A%22help+wanted%22) |
-| `bug` | Sửa lỗi ưu tiên | [Xem](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3Abug) |
-| `enhancement` | Tính năng & cải tiến lớn | [Xem](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3Aenhancement) |
+| `good first issue` | Newcomer-friendly tasks | [View](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3A%22good+first+issue%22) |
+| `help wanted` | Needs assistance | [View](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3A%22help+wanted%22) |
+| `bug` | Priority fixes | [View](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3Abug) |
+| `enhancement` | Big features & improvements | [View](https://github.com/Tan0807-creat3/EduPlay-Studio/issues?q=is%3Aopen+label%3Aenhancement) |
 
 ---
 
-## 🔄 Quy trình đóng góp
+## 🔄 Contribution workflow
 
 ```mermaid
 flowchart LR
-    A[1. Chọn / tạo Issue] --> B[2. Fork & tạo nhánh từ dev]
+    A[1. Pick / create an Issue] --> B[2. Fork & branch from dev]
     B --> C[3. Code & commit]
-    C --> D[4. Mở Pull Request]
-    D --> E[5. Review & tinh chỉnh]
-    E --> F[6. Ghi nhận trong Release Notes]
+    C --> D[4. Open a Pull Request]
+    D --> E[5. Review & refine]
+    E --> F[6. Credited in Release Notes]
 ```
 
-**Chi tiết:**
+**Details:**
 
-1. **Gắn với Issue** — mọi đóng góp nên liên kết tới một Issue (có sẵn hoặc tự tạo).
-2. **Fork** repository → tạo nhánh mới từ `dev`.
-3. **Code** theo phong cách của module bạn đụng tới.
-4. **Commit** theo Conventional Commits (xem bên dưới).
-5. **Mở PR** với mô tả rõ: *vấn đề gì — giải pháp gì — cách test*.
-6. Chờ review. Core team có thể điều chỉnh để phù hợp định hướng.
+1. **Tie it to an Issue** — every contribution should link to an Issue (existing or newly created).
+2. **Fork** the repository → create a new branch from `dev`.
+3. **Code** following the style of the module you touch.
+4. **Commit** using Conventional Commits (see below).
+5. **Open a PR** with a clear description: *the problem — the solution — how it was tested*.
+6. Wait for review. The core team may adjust things to fit the shared direction.
 
 > [!IMPORTANT]
-> - Ưu tiên **dễ đọc** hơn **mẹo thông minh**.
-> - Tránh thêm dependency không cần thiết.
-> - Mọi thay đổi nên mang tính **giáo dục**.
+> - Prefer **readability** over **clever tricks**.
+> - Avoid adding unnecessary dependencies.
+> - Every change should carry **educational** value.
 
 ---
 
-## 🌿 Quy ước nhánh
+## 🌿 Branch conventions
 
-### Nhánh lâu dài
+### Long-lived branches
 
-| Nhánh | Vai trò |
+| Branch | Role |
 |:---|:---|
-| `main` | Ổn định, sẵn sàng phát hành |
-| `dev` | Nhánh phát triển chính |
-| `test` | Kiểm thử trước khi merge vào `main` |
+| `main` | Stable, release-ready |
+| `dev` | Main development branch |
+| `test` | Testing before merging into `main` |
 
-### Nhánh tạm thời
+### Temporary branches
 
-| Tiền tố | Dùng cho | Ví dụ |
+| Prefix | Used for | Example |
 |:---|:---|:---|
-| `feature/` | Tính năng mới | `feature/interactive-quiz` |
-| `bugfix/` | Sửa lỗi thường | `bugfix/score-calculation` |
-| `hotfix/` | Sửa gấp | `hotfix/crash-on-export` |
-| `docs/` | Chỉ sửa tài liệu | `docs/setup-guide` |
-| `experimental/` | Thử ý tưởng | `experimental/ai-hint-v2` |
-| `wip/` | Đang làm dở | `wip/editor-undo` |
-| `merging/` | Giải quyết conflict | `merging/dev-into-feature` |
+| `feature/` | New features | `feature/interactive-quiz` |
+| `bugfix/` | Regular fixes | `bugfix/score-calculation` |
+| `hotfix/` | Urgent fixes | `hotfix/crash-on-export` |
+| `docs/` | Documentation-only changes | `docs/setup-guide` |
+| `experimental/` | Trying out ideas | `experimental/ai-hint-v2` |
+| `wip/` | Work in progress | `wip/editor-undo` |
+| `merging/` | Resolving conflicts | `merging/dev-into-feature` |
 
-**Quy tắc đặt tên:**
+**Naming rules:**
 
-- Dùng `/` hoặc `-` làm dấu phân cách
-- Bắt đầu bằng danh mục (`feature`, `bugfix`, ...)
-- Tránh tên chỉ gồm số
-- Ngắn gọn, mô tả rõ
+- Use `/` or `-` as separators
+- Start with a category (`feature`, `bugfix`, ...)
+- Avoid purely numeric names
+- Short and descriptive
 
 ---
 
-## 📝 Quy ước commit
+## 📝 Commit conventions
 
-Tuân theo **[Conventional Commits](https://www.conventionalcommits.org/)**.
+Follow **[Conventional Commits](https://www.conventionalcommits.org/)**.
 
-| Type | Ý nghĩa |
+| Type | Meaning |
 |:---|:---|
-| `feat:` | Tính năng mới |
-| `fix:` | Sửa lỗi |
-| `docs:` | Tài liệu |
-| `style:` | Format, không đổi logic |
-| `refactor:` | Tái cấu trúc |
-| `perf:` | Hiệu năng |
-| `test:` | Thêm/sửa test |
-| `chore:` | Bảo trì |
+| `feat:` | New feature |
+| `fix:` | Bug fix |
+| `docs:` | Documentation |
+| `style:` | Formatting, no logic change |
+| `refactor:` | Restructuring |
+| `perf:` | Performance |
+| `test:` | Adding/updating tests |
+| `chore:` | Maintenance |
 | `ci:` | CI/CD |
-| `build:` | Hệ thống build / phụ thuộc |
+| `build:` | Build system / dependencies |
 
-**Quy tắc:**
+**Rules:**
 
-- Message **viết thường** (lowercase)
-- Breaking change: thêm `!` hoặc footer `BREAKING CHANGE:`
+- Messages in **lowercase**
+- Breaking changes: add `!` or a `BREAKING CHANGE:` footer
 
 ```bash
 feat(game): add interactive quiz mode
@@ -163,91 +163,90 @@ docs(readme): improve installation steps
 
 ---
 
-## 🎨 Phong cách code
+## 🎨 Code style
 
-> *Kho này không chỉ là phần mềm — nó còn là **tài liệu học tập**.*
+> *This repository is not just software — it is also a **learning resource**.*
 
-**Ưu tiên:**
+**Priorities:**
 
-- 📖 **Dễ đọc** — tên biến/hàm có nghĩa, luồng rõ ràng
-- 🪶 **Đơn giản** — tránh lồng nhau sâu, tránh shortcut khó hiểu
-- 💬 **Có chú thích** cho logic không hiển nhiên
-- 🧩 **Hàm & file nhỏ** — mỗi đơn vị làm một việc
+- 📖 **Readable** — meaningful variable/function names, clear flow
+- 🪶 **Simple** — avoid deep nesting and confusing shortcuts
+- 💬 **Commented** for non-obvious logic
+- 🧩 **Small functions & files** — each unit does one thing
 
-Theo đúng phong cách của module bạn đang sửa. Khi phân vân, hãy chọn cách **rõ ràng nhất**.
+Follow the existing style of the module you are modifying. When in doubt, choose the **clearest** approach.
 
 ---
 
-## 🧪 Chạy test
+## 🧪 Running tests
 
-Không dùng `pytest` — repo dùng `unittest` của thư viện chuẩn.
+This repo does not use `pytest` — it uses the standard library's `unittest`.
 
 ```powershell
 cd eduplay_studio
 
-# Toàn bộ suite
+# Full suite
 python -m unittest discover -s tests -t tests -p "test_*.py"
 
-# Một nhóm liên quan
+# One relevant group
 python -m unittest tests.test_crash_safety tests.test_session6_features
 ```
 
-| Nhóm test | Phủ cái gì |
+| Test group | Coverage |
 |:---|:---|
-| `test_crash_safety.py` | Lưới bắt lỗi Qt, log crash, splash Tk an toàn khi thoát |
-| `test_help_truthfulness.py` | Hướng dẫn trong app phải khớp code (phím tắt, nút, định dạng nhập) |
-| `test_session6_features.py` | Hộp thoại Trợ giúp, link, undo/redo |
-| `test_export_css_balance.py` | Cân bằng `{}` trong QSS |
+| `test_crash_safety.py` | Qt exception handling, crash logs, safe Tk splash on exit |
+| `test_help_truthfulness.py` | In-app help must match the code (shortcuts, buttons, input formats) |
+| `test_session6_features.py` | Help dialog, links, undo/redo |
+| `test_export_css_balance.py` | Balanced `{}` in QSS |
 
-> ⚠️ Nếu bạn đổi nhãn nút, phím tắt, định dạng nhập/xuất hoặc thời hạn link →
-> `test_help_truthfulness.py` sẽ **fail**. Đó là chủ ý: sửa cả tài liệu và code cho khớp.
+> ⚠️ If you change button labels, shortcuts, import/export formats or link expiry →
+> `test_help_truthfulness.py` will **fail** on purpose: update both the docs and the code so they match.
 
-## 🌐 Ngôn ngữ
+## 🌐 Languages
 
-Mọi chuỗi hiển thị phải có đủ **5 ngôn ngữ**: `vi`, `en`, `fr`, `es`, `de`
+Every user-facing string must exist in all **5 languages**: `vi`, `en`, `fr`, `es`, `de`
 (`eduplay_studio/eduplay/resources/i18n/*.json`).
 
-Nội dung Trợ giúp nằm trong key `help.sections.*.content` dạng HTML. Quy tắc khi viết:
+Help content lives in the `help.sections.*.content` keys as HTML. Rules when writing:
 
-- **Không hardcode màu** — dùng token `{{fg}}`, `{{muted}}`, `{{surface_ok}}`,
-  `{{accent}}`… Runtime sẽ thay bằng màu đúng theo theme sáng/tối.
-- **Không dùng emoji hiếm** — chỉ dùng emoji có sẵn trong Segoe UI Emoji trên Windows,
-  nếu không sẽ hiện ô vuông (vd `🛟` U+1F6DF đã từng hỏng).
-- Không viết tiêu đề rỗng kiểu *"Phần 1 — Giới thiệu"* — hướng dẫn phải như tài liệu,
-  không như log thay đổi.
+- **Don't hardcode colors** — use the `{{fg}}`, `{{muted}}`, `{{surface_ok}}`,
+  `{{accent}}`… tokens. The runtime replaces them with the correct colors for light/dark theme.
+- **Don't use rare emoji** — stick to emoji available in Segoe UI Emoji on Windows,
+  otherwise they render as empty boxes (e.g. `🛟` U+1F6DF has failed before).
+- Don't write empty headings like *"Section 1 — Introduction"* — help content should read like documentation, not a changelog.
 
-Sau khi sửa nội dung hàng loạt, chạy lại script:
+After bulk-editing content, re-run the scripts:
 
 ```powershell
-python eduplay_studio\scripts\fix_help_accuracy.py     # sửa tuyên bố sai theo code
-python eduplay_studio\scripts\refresh_help_content.py  # dọn boilerplate + token màu
+python eduplay_studio\scripts\fix_help_accuracy.py     # fixes claims that contradict the code
+python eduplay_studio\scripts\refresh_help_content.py  # cleans boilerplate + color tokens
 ```
 
 ---
 
-## ✅ Checklist trước khi gửi PR
+## ✅ Pre-PR checklist
 
-- [ ] Đã liên kết Issue
-- [ ] Nhánh tạo từ `dev`, đặt tên đúng quy tắc
-- [ ] Commit theo Conventional Commits, viết thường
-- [ ] Đã chạy `python -m unittest discover -s tests -t tests -p "test_*.py"` và tất cả pass
-- [ ] Chuỗi mới có đủ 5 ngôn ngữ
-- [ ] Nếu đụng tới nhãn/phím tắt/tính năng: cập nhật cả i18n và `README.md`/`INSTALLATION.md`
-- [ ] Tự test thủ công (chạy `python eduplay_studio/app.py`)
-- [ ] Không thêm dependency thừa
-- [ ] Cập nhật tài liệu nếu thay đổi UX/API
-- [ ] Mô tả PR rõ: *vì sao — làm gì — test thế nào*
+- [ ] Linked to an Issue
+- [ ] Branch created from `dev`, named per convention
+- [ ] Commits follow Conventional Commits, lowercase
+- [ ] Ran `python -m unittest discover -s tests -t tests -p "test_*.py"` and all tests pass
+- [ ] New strings exist in all 5 languages
+- [ ] If labels/shortcuts/features changed: update i18n and `README.md`/`INSTALLATION.md`
+- [ ] Manually tested (`python eduplay_studio/app.py`)
+- [ ] No unnecessary dependencies added
+- [ ] Docs updated if UX/API changed
+- [ ] PR description is clear: *why — what — how tested*
 
 ---
 
 <div align="center">
 
-### Cảm ơn bạn đã cùng xây EduPlay Studio 💙
+### Thank you for helping build EduPlay Studio 💙
 
-*Người mới? Đây là nơi an toàn để bắt đầu.*
-*Đã có kinh nghiệm? Sự dẫn dắt của bạn rất quý giá.*
-*Yêu giáo dục? Đóng góp của bạn tạo khác biệt.*
+*New here? This is a safe place to start.*
+*Experienced? Your guidance is precious.*
+*Passionate about education? Your contribution makes a difference.*
 
-[⬆ Lên đầu trang](#-đóng-góp-cho-eduplay-studio)
+[⬆ Back to top](#-contributing-to-eduplay-studio)
 
 </div>
