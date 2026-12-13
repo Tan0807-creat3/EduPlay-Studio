@@ -15,6 +15,7 @@
   <a href="https://github.com/Tan0807-creat3/EduPlay-Studio"><img src="https://img.shields.io/github/stars/Tan0807-creat3/EduPlay-Studio?style=social" alt="stars"/></a>
   <a href="INSTALLATION.md"><img src="https://img.shields.io/badge/docs-guide-10B981?style=flat-square" alt="docs"/></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-EF4444?style=flat-square" alt="security"/></a>
+  <a href="https://www.bestpractices.dev/projects/18090"><img src="https://www.bestpractices.dev/projects/18090/badge" alt="OpenSSF Best Practices"/></a>
 </p>
 
 > *Turn teaching ideas into interactive games in minutes — no coding required.*
