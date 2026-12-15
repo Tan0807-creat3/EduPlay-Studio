@@ -622,6 +622,7 @@ class NewProjectScreen(QWidget):
         }
 
 
+
     def set_language(self, lang: str):
         self._lang = lang or 'en'
         try:
@@ -638,6 +639,18 @@ class NewProjectScreen(QWidget):
         except Exception:
             pass
 
+    def _build_header_icon_button(self, kind: str) -> QToolButton:
+        btn = QToolButton(self)
+        btn.setObjectName("header-icon-btn")
+        btn.setAutoRaise(False)
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.setFixedSize(40, 40)
+        try:
+            btn.setIcon(build_standard_ui_icon(kind, self.style(), color_hex="#475467", size=18))
+            btn.setIconSize(QSize(18, 18))
+        except Exception:
+            pass
+        return btn
 
     def _game_type_items(self) -> list[tuple[str, str]]:
         quiz = I18n.t('new.type_quiz', self._lang)

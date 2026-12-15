@@ -318,6 +318,24 @@ class EditorLeftPanel(QWidget):
 
         return card
 
+    def _question_action_button_stylesheet(self, bg_color: str, hover_color: str) -> str:
+        return f"""
+            QPushButton {{
+                background-color: {bg_color};
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                border-radius: 4px;
+                font-weight: bold;
+            }}
+            QPushButton:hover:enabled {{
+                background-color: {hover_color};
+            }}
+            QPushButton:disabled {{
+                background-color: #D0D5DD;
+                color: #FFFFFF;
+            }}
+        """
 
     def _build_selected_question_payload(self):
         item = self.questions_list.currentItem() if hasattr(self, "questions_list") else None
@@ -348,8 +366,218 @@ class EditorLeftPanel(QWidget):
         self._update_question_action_buttons()
         if current is not None:
             self.on_question_selected(current)
+        
+    def create_game_config_tab(self):
+        tab = QWidget()
+        tab_layout = QVBoxLayout(tab)
+        tab_layout.setContentsMargins(0, 0, 0, 0)
+        tab_layout.setSpacing(0)
 
+        # Wrap in scroll area so content never overflows
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll.setFrameShape(QFrame.NoFrame)
 
+        inner = QWidget()
+        from PySide6.QtWidgets import QSizePolicy
+        inner.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        layout = QVBoxLayout(inner)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSizeConstraint(QVBoxLayout.SetMinimumSize)
+
+        scroll.setWidget(inner)
+        tab_layout.addWidget(scroll)
+        
+        # Game Type
+        game_type_group = QGroupBox(I18n.t("editor.left.game_type_label"))
+        game_type_group.setStyleSheet("""
+            QGroupBox {
+                color: #E0E0E0;
+                border: 1px solid #3A3A40;
+                border-radius: 4px;
+                margin-top: 8px;
+                font-weight: bold;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                left: 10px;
+                padding: 0 5px 0 5px;
+            }
+        """)
+        game_type_layout = QVBoxLayout(game_type_group)
+        
+        self.game_type_combo = FlatDropdown()
+        # Add items with (Display Text, User Data)
+        self.game_type_combo.addItem(I18n.t("editor.left.game_type_quiz"), "quiz_classic")
+        self.game_type_combo.addItem(I18n.t("editor.left.game_type_millionaire"), "quiz_millionaire")
+        self.game_type_combo.addItem(I18n.t("editor.left.game_type_fishing"), "fishing")
+        
+        self.game_type_combo.currentTextChanged.connect(self.on_game_config_changed)
+        game_type_layout.addWidget(self.game_type_combo)
+        layout.addWidget(game_type_group)
+        
+        # Difficulty Settings
+        difficulty_group = QGroupBox(I18n.t("editor.left.difficulty_label"))
+        difficulty_group.setStyleSheet(game_type_group.styleSheet())
+        difficulty_layout = QVBoxLayout(difficulty_group)
+        
+        self.difficulty_combo = FlatDropdown()
+        self.difficulty_combo.button.setStyleSheet("""
+            QToolButton {
+                background-color: #1E1E24;
+                color: #E0E0E0;
+                border: 1px solid #3A3A40;
+                border-radius: 4px;
+                padding: 8px 12px;
+                text-align: left;
+            }
+        """)
+        self.difficulty_combo.popup.setStyleSheet("""
+            QFrame#FlatDropdownPopup {
+                background-color: #1E1E24;
+                border: 1px solid #3A3A40;
+                border-radius: 4px;
+            }
+            QListView {
+                background-color: transparent;
+                color: #E0E0E0;
+                border: none;
+            }
+            QListView::item {
+                padding: 8px 12px;
+            }
+            QListView::item:selected {
+                background-color: #7F56D9;
+                color: #FFFFFF;
+            }
+            QListView::item:hover {
+                background-color: #2A2A30;
+                color: #E0E0E0;
+            }
+            QListView::item:selected:hover {
+                background-color: #6D28D9;
+                color: #FFFFFF;
+            }
+        """)
+        self.difficulty_combo.addItem(I18n.t("editor.left.difficulty_easy"), "Easy")
+        self.difficulty_combo.addItem(I18n.t("editor.left.difficulty_medium"), "Medium")
+        self.difficulty_combo.addItem(I18n.t("editor.left.difficulty_hard"), "Hard")
+        
+        self.difficulty_combo.currentTextChanged.connect(self.on_game_config_changed)
+        difficulty_layout.addWidget(self.difficulty_combo)
+        layout.addWidget(difficulty_group)
+        
+        # Time Settings
+        time_group = QGroupBox(I18n.t("editor.left.time_settings_label"))
+        time_group.setStyleSheet(game_type_group.styleSheet())
+        time_layout = QVBoxLayout(time_group)
+        
+        time_layout.addWidget(QLabel(I18n.t("editor.left.question_time_label")))
+        self.question_time_spin = QSpinBox()
+        self.question_time_spin.setRange(5, 300)
+        self.question_time_spin.setValue(30)
+        self.question_time_spin.setStyleSheet("""
+            QSpinBox {
+                background-color: #1E1E24;
+                color: #E0E0E0;
+                border: 1px solid #3A3A40;
+                border-radius: 4px;
+                padding: 6px 30px 6px 6px;
+            }
+            QSpinBox::up-button, QSpinBox::down-button {
+                background-color: #161925;
+                border-left: 1px solid #3A3A40;
+                width: 20px;
+                subcontrol-origin: border;
+            }
+            QSpinBox::up-button {
+                subcontrol-position: top right;
+                border-top-right-radius: 3px;
+            }
+            QSpinBox::down-button {
+                subcontrol-position: bottom right;
+                border-bottom-right-radius: 3px;
+            }
+            QSpinBox::up-button:hover, QSpinBox::down-button:hover { background-color: #2A2A30; }
+        """)
+        self.question_time_spin.valueChanged.connect(self.on_game_config_changed)
+        time_layout.addWidget(self.question_time_spin)
+        
+        self.time_limit_check = QCheckBox(I18n.t("editor.left.enable_time_limit"))
+        self.time_limit_check.setChecked(True)
+        self.time_limit_check.setStyleSheet("""
+            QCheckBox {
+                color: #E0E0E0;
+                spacing: 8px;
+            }
+            QCheckBox::indicator {
+                width: 16px;
+                height: 16px;
+                background-color: #1E1E24;
+                border: 1px solid #3A3A40;
+                border-radius: 3px;
+            }
+            QCheckBox::indicator:checked {
+                background-color: #7F56D9;
+            }
+        """)
+        self.time_limit_check.toggled.connect(self.on_game_config_changed)
+        time_layout.addWidget(self.time_limit_check)
+        layout.addWidget(time_group)
+        
+        # Scoring
+        scoring_group = QGroupBox(I18n.t("editor.left.scoring_label"))
+        scoring_group.setStyleSheet(game_type_group.styleSheet())
+        scoring_layout = QVBoxLayout(scoring_group)
+        
+        # Basic settings (bottom-left)
+        basic_group = QGroupBox(I18n.t("editor.left.basic_settings_label"))
+        basic_group.setStyleSheet(game_type_group.styleSheet())
+        basic_layout = QVBoxLayout(basic_group)
+        self.show_explanations_check = QCheckBox(I18n.t("editor.left.show_explanations"))
+        self.show_explanations_check.setChecked(True)
+        self.show_explanations_check.setStyleSheet("""
+            QCheckBox {
+                spacing: 8px;
+                background: transparent;
+            }
+            QCheckBox::indicator {
+                width: 16px;
+                height: 16px;
+                background-color: transparent;
+                border: 1px solid #3A3A40;
+                border-radius: 3px;
+            }
+            QCheckBox::indicator:checked {
+                background-color: #7F56D9;
+            }
+        """)
+        self.show_explanations_check.toggled.connect(self.on_game_config_changed)
+        basic_layout.addWidget(self.show_explanations_check)
+        self.randomize_questions_check = QCheckBox(I18n.t("editor.left.randomize_questions"))
+        self.randomize_questions_check.setChecked(True)
+        self.randomize_questions_check.setStyleSheet("""
+            QCheckBox {
+                spacing: 8px;
+                background: transparent;
+            }
+            QCheckBox::indicator {
+                width: 16px;
+                height: 16px;
+                background-color: transparent;
+                border: 1px solid #3A3A40;
+                border-radius: 3px;
+            }
+            QCheckBox::indicator:checked {
+                background-color: #7F56D9;
+            }
+        """)
+        self.randomize_questions_check.toggled.connect(self.on_game_config_changed)
+        basic_layout.addWidget(self.randomize_questions_check)
+        layout.addWidget(basic_group)
+    
     def apply_theme(self, theme: str):
         t = 'dark' if str(theme).lower() == 'dark' else 'light'
         if t == 'dark':
@@ -1532,7 +1760,19 @@ class EditorLeftPanel(QWidget):
                 self.asset_selected.emit(str(item.text()))
             except Exception:
                 pass
-
+                
+    def get_game_config(self):
+        """Get current game configuration"""
+        return {
+            'game_type': self.game_type_combo.currentData() or "Quiz Classic",
+            'difficulty': self.difficulty_combo.currentData() or "Medium",
+            'question_time': self.question_time_spin.value(),
+            'time_limit_enabled': self.time_limit_check.isChecked(),
+            'points_per_question': self.points_spin.value(),
+            'penalty_enabled': self.penalty_check.isChecked(),
+            'show_explanations': self.show_explanations_check.isChecked() if hasattr(self, 'show_explanations_check') else True,
+            'randomize_questions': self.randomize_questions_check.isChecked() if hasattr(self, 'randomize_questions_check') else True
+        }
 
 """
 Nguyen-Thanh-Tan ¬_¬

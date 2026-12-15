@@ -847,7 +847,7 @@ def inject_preview_marker(html: str) -> str:
         from eduplay.core.math_render import inject_offline_math
         html = inject_offline_math(html)
     except Exception as exc:  # noqa: BLE001
-        pass
+        print(f"[Preview] Offline math bundle unavailable: {exc}")
 
     return html
 

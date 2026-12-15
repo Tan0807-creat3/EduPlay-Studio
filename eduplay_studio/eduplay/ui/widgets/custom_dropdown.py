@@ -163,6 +163,11 @@ class FlatDropdown(QWidget):
         self.currentIndexChanged.emit(index)
         self.currentTextChanged.emit(text)
 
+    def setItemData(self, index: int, value, role=Qt.ItemDataRole.UserRole):
+        if 0 <= index < self.model.rowCount():
+            item = self.model.item(index)
+            if item is not None:
+                item.setData(value, role)
 
     def itemData(self, index: int, role=Qt.ItemDataRole.UserRole):
         if 0 <= index < self.model.rowCount():
@@ -218,6 +223,11 @@ class FlatDropdown(QWidget):
         if index != -1:
             self.setCurrentIndex(index)
 
+    def setCurrentText(self, text: str):
+        self._ensure_model()
+        index = self.findText(text)
+        if index != -1:
+            self.setCurrentIndex(index)
 
     def _toggle_popup(self):
         if self.popup.isVisible():

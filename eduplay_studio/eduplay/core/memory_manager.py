@@ -519,6 +519,12 @@ class MemoryManager:
         except Exception:
             return ""
 
+    def get_session_messages(self) -> List[Dict[str, Any]]:
+        """Toan bo session hien tai (user-only, toi da 5)."""
+        try:
+            return list(self._session_messages)
+        except Exception:
+            return []
 
     def get_context_for_ai(self) -> Dict[str, Any]:
         """Tra ve context gon cho AI: profile dai han + 5 tin user gan nhat."""

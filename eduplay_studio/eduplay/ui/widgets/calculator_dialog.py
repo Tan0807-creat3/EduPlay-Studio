@@ -230,3 +230,5 @@ class CalculatorDialog(QDialog):
             return self._expression
         return ""
 
+    def get_expression(self) -> str:
+        return str(getattr(self, "_expression", "") or "").strip()

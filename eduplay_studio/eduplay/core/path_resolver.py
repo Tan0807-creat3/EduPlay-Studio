@@ -322,6 +322,10 @@ class PathResolver:
         db_path.parent.mkdir(parents=True, exist_ok=True)
         return db_path
 
+    @staticmethod
+    def resolve_ai_token_cache_path() -> Path:
+        """Return Documents/EduPlay/Settings/ai_proxy_token.txt."""
+        return PathResolver.resolve_settings_dir() / "ai_proxy_token.txt"
 
     @staticmethod
     def _get_onedrive_roots_uncached() -> List[Path]:
@@ -590,6 +594,65 @@ class PathResolver:
             pass
         return out
 
+    @staticmethod
+    def _get_documents_candidates() -> List[Path]:
+        """Return ordered candidates for Documents folder location."""
+        cands: List[Path] = []
+        seen=set()
+        def _add(p):
+            try:
+                if p is None:
+                    return
+                s=str(p).strip()
+                if not s:
+                    return
+                key=s.lower() if sys.platform=="win32" else s
+                if key in seen:
+                    return
+                seen.add(key)
+                cands.append(Path(s))
+            except Exception:
+                pass
+        try:
+            kf = PathResolver._resolve_known_folder(_KNOWN_FOLDER_GUIDS["Documents"])
+            if kf is not None:
+                _add(kf)
+        except Exception:
+            pass
+        if sys.platform=="win32":
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                    try:
+                        val,_ = winreg.QueryValueEx(k,"Personal")
+                        if val:
+                            val=os.path.expandvars(str(val))
+                            _add(val)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        try:
+            for root in PathResolver._get_onedrive_roots():
+                for alias in _FOLDER_ALIASES["Documents"]:
+                    _add(Path(root)/alias)
+        except Exception:
+            pass
+        try:
+            home=Path.home()
+            for alias in _FOLDER_ALIASES["Documents"]:
+                _add(home/alias)
+            up=os.environ.get("USERPROFILE")
+            if up and str(Path(up)).lower()!=str(home).lower():
+                for alias in _FOLDER_ALIASES["Documents"]:
+                    _add(Path(up)/alias)
+        except Exception:
+            pass
+        try:
+            _add(Path.cwd()/"Documents")
+        except Exception:
+            pass
+        return cands
 
     @staticmethod
     def _strip_file_uri(raw: str) -> str:

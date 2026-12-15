@@ -71,6 +71,12 @@ class EditorRightPanel(QWidget):
         except Exception:
             pass
 
+    def refresh_preview(self):
+        """Force refresh based on current mode and state"""
+        try:
+            self.update_preview()
+        except Exception:
+            pass
 
     def _looks_like_fishing_config(self, cfg_dict: dict) -> bool:
         try:
@@ -488,8 +494,14 @@ class EditorRightPanel(QWidget):
         
         info_layout.addStretch()
         layout.addWidget(info_panel, stretch=1)
-
-
+    
+    def update_preview(self):
+        """Update the preview based on current content"""
+        if self.current_mode == "question" and self.current_question:
+            self.preview_question(self.current_question)
+        elif self.current_mode == "game" and self.current_project:
+            self.preview_game(self.current_project)
+    
     def preview_question(self, question_data: dict):
         """Preview a question"""
         self.current_question = question_data
@@ -705,8 +717,118 @@ class EditorRightPanel(QWidget):
         html_parts.append(f'<div style="color: #A0AEC0; font-size: 12px; margin-top: 10px;">{limit}</div>')
         
         return html_parts
-
-
+    
+    def generate_game_html(self, project_data: dict) -> str:
+        """Generate HTML for game preview"""
+        # Use the same fishing detection logic as export_service.py
+        game_type_from_config = project_data.get("game_config", {}).get("game_type", "")
+        game_type_top_level = project_data.get("game_type", "")
+        force_variant = str(project_data.get("force_variant") or "").lower()
+        cfg_full = (project_data.get('game_config', {}) or {})
+        cfg_gt = str(cfg_full.get('game_type') or '').lower()
+        
+        def _looks_like_fishing_config(cfg: dict) -> bool:
+            try:
+                if not isinstance(cfg, dict):
+                    return False
+                if isinstance(cfg.get("fish_objects"), list) and len(cfg.get("fish_objects") or []) > 0:
+                    return True
+                if isinstance(cfg.get("fishing_settings"), dict) and len(cfg.get("fishing_settings") or {}) > 0:
+                    return True
+                if isinstance(cfg.get("fish_count"), (int, float)) or isinstance(cfg.get("base_speed"), (int, float)):
+                    return True
+                if isinstance(cfg.get("fish_speed"), (int, float)):
+                    return True
+                if cfg.get("score_per_fish") is not None:
+                    return True
+                return False
+            except Exception:
+                return False
+        
+        marker = str(project_data.get('variant_marker') or '').lower()
+        cfg_marker = str((project_data.get('game_config', {}) or {}).get('variant_marker') or '').lower()
+        name_str = str(project_data.get('name') or '')
+        is_fishing = (
+            str(game_type_top_level).lower() == 'fishing'
+            or 'fishing' in str(game_type_top_level).lower()
+            or 'fish' in str(game_type_top_level).lower()
+            or ('bắt cá' in str(game_type_top_level).lower()) or ('bat ca' in str(game_type_top_level).lower()) or ('câu cá' in str(game_type_top_level).lower()) or ('cau ca' in str(game_type_top_level).lower())
+            or str(game_type_top_level).lower() in ('bat_ca', 'bắt cá', 'tro_choi_cau_ca', 'trò_chơi_câu_cá')
+            or str(game_type_top_level).lower() in ('fishing game', 'tro choi cau ca', 'trò chơi câu cá')
+            or force_variant == 'fishing'
+            or ('fishing' in cfg_gt) or ('fish' in cfg_gt) or ('bắt cá' in cfg_gt) or ('bat ca' in cfg_gt) or ('câu cá' in cfg_gt) or ('cau ca' in cfg_gt)
+            or marker == 'fishing'
+            or cfg_marker == 'fishing'
+            or ('🎣' in name_str)
+        )
+        
+        if is_fishing:
+            game_type = "Fishing Game"
+        else:
+            # Check for other game types
+            gt = game_type_from_config or "Trắc nghiệm cổ điển"
+            game_type = gt if isinstance(gt, str) else "Trắc nghiệm cổ điển"
+            if str(game_type).lower() in ["quiz", "quiz_classic"]:
+                game_type = "Quiz Classic"
+            elif str(game_type).lower() in ["ai là triệu phú", "millionaire", "quiz_millionaire"]:
+                game_type = "Millionaire"
+        questions = project_data.get("questions", [])
+        
+        html_parts = []
+        html_parts.append("<html><head><style>")
+        html_parts.append(self.get_game_preview_css())
+        html_parts.append("</style></head><body>")
+        
+        html_parts.append('<div class="game-preview">')
+        html_parts.append(f'<h2>{self.escape_html(game_type)}</h2>')
+        html_parts.append(f'<p>Số câu hỏi: {len(questions)}</p>')
+        
+        if questions:
+            html_parts.append('<h3>Câu hỏi mẫu:</h3>')
+            # Show first question as preview
+            first_question = questions[0]
+            html_parts.extend(self.generate_question_html_parts(first_question))
+        
+        if game_type == "Millionaire":
+            try:
+                from eduplay.core.i18n import I18n
+                from eduplay.core.settings_manager import SettingsManager
+                l = SettingsManager().get_language() or 'vi'
+                fifty = I18n.t('lifeline.fifty', l)
+                phone = I18n.t('lifeline.phone', l)
+                audience = I18n.t('lifeline.audience_result', l)
+            except Exception:
+                fifty, phone, audience = '50:50', 'Phone', 'Audience'
+            html_parts.append('<div class="lifelines" style="margin-top:12px; display:flex; gap:8px;">')
+            html_parts.append(f'<button style="padding:6px 10px; border-radius:8px;">{self.escape_html(fifty)}</button>')
+            html_parts.append(f'<button style="padding:6px 10px; border-radius:8px;">{self.escape_html(phone)}</button>')
+            html_parts.append(f'<button style="padding:6px 10px; border-radius:8px;">{self.escape_html(audience)}</button>')
+            html_parts.append('</div>')
+        html_parts.append('</div>')
+        html_parts.append("</body></html>")
+        
+        return "".join(html_parts)
+    
+    def generate_question_html_parts(self, question_data: dict) -> list:
+        """Generate basic HTML parts for a question"""
+        html_parts = []
+        question_text = question_data.get("question", "")
+        
+        html_parts.append(f'<div class="question-preview">')
+        html_parts.append(f'<div class="question-text">{self.escape_html(question_text)}</div>')
+        
+        # Add basic options preview
+        if question_data.get("type") == "multiple_choice":
+            options = question_data.get("options", [])
+            for option in options[:2]:  # Show first 2 options
+                option_text = option.get("text", "")
+                html_parts.append(f'<div class="option">{self.escape_html(option_text)}</div>')
+            if len(options) > 2:
+                html_parts.append('<div style="color: #A0AEC0; font-size: 12px;">...</div>')
+        
+        html_parts.append('</div>')
+        return html_parts
+    
     def get_question_preview_css(self) -> str:
         """Get CSS for question preview"""
         try:
@@ -816,8 +938,64 @@ class EditorRightPanel(QWidget):
                 text-align: center;
             }}
         """
-
-
+    
+    def get_game_preview_css(self) -> str:
+        """Get CSS for game preview"""
+        try:
+            from eduplay.core.settings_manager import SettingsManager
+            sm = SettingsManager()
+            theme = sm.get_theme() or 'dark'
+            editor = sm.get_editor_settings() or {}
+            family = str(editor.get("font_family") or "Segoe UI").replace('"', "")
+        except Exception:
+            theme = 'dark'
+            family = "Segoe UI"
+        bg = '#1E1E24' if theme == 'dark' else '#FFFFFF'
+        text = '#E2E8F0' if theme == 'dark' else '#1A1A1A'
+        head = '#FFFFFF' if theme == 'dark' else '#1A1A1A'
+        card = '#2D2F3A' if theme == 'dark' else '#FFFFFF'
+        border = '#4A4E5A' if theme == 'dark' else '#D0D5DD'
+        sub = '#A0AEC0' if theme == 'dark' else '#667085'
+        return f"""
+            body {{
+                font-family: "{family}", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                margin: 0;
+                padding: 20px;
+                background-color: {bg};
+                color: {text};
+            }}
+            .game-preview {{
+                text-align: center;
+                max-width: 600px;
+                margin: 0 auto;
+            }}
+            .game-preview h2 {{
+                color: {head};
+                font-size: 24px;
+                margin-bottom: 10px;
+            }}
+            .game-preview h3 {{
+                color: {sub};
+                font-size: 16px;
+                margin-top: 20px;
+                margin-bottom: 10px;
+            }}
+            .question-preview {{
+                background-color: {card};
+                border: 1px solid {border};
+                border-radius: 8px;
+                padding: 15px;
+                margin: 15px 0;
+                text-align: left;
+            }}
+            .question-text {{
+                font-size: 16px;
+                font-weight: 600;
+                color: {head};
+                margin-bottom: 10px;
+            }}
+        """
+    
     def update_info_panel(self, question_data: dict):
         """Update info panel with question information"""
         try:

@@ -114,3 +114,54 @@ def check_for_update(
     }
 
 
+def ensure_update_download_dir() -> Path:
+    try:
+        base_dir = PathResolver.resolve_settings_dir()
+    except Exception:
+        base_dir = Path(tempfile.gettempdir()) / "EduPlay" / "Settings"
+    download_dir = Path(base_dir) / "updates"
+    download_dir.mkdir(parents=True, exist_ok=True)
+    return download_dir
+
+
+def _safe_installer_name(name: str, version: str) -> str:
+    raw_name = str(name or "").strip()
+    if raw_name:
+        candidate = os.path.basename(raw_name)
+    else:
+        version_text = re.sub(r"[^0-9A-Za-z._-]+", "-", str(version or "").strip() or "latest")
+        candidate = f"EduPlay-Studio-{version_text}-Setup.exe"
+    lower = candidate.lower()
+    if not lower.endswith(".exe"):
+        candidate += ".exe"
+    return candidate
+
+
+def download_installer(
+    installer_url: str,
+    version: str = "",
+    installer_name: str = "",
+    requests_module=None,
+    chunk_size: int = 1024 * 256,
+) -> str:
+    url = str(installer_url or "").strip()
+    if not url:
+        raise ValueError("Missing installer URL.")
+    req = requests_module or requests
+    download_dir = ensure_update_download_dir()
+    filename = _safe_installer_name(installer_name, version)
+    target_path = download_dir / filename
+
+    response = req.get(
+        url,
+        headers={"User-Agent": DEFAULT_USER_AGENT},
+        timeout=60,
+        stream=True,
+    )
+    response.raise_for_status()
+
+    with open(target_path, "wb") as fh:
+        for chunk in response.iter_content(chunk_size=chunk_size):
+            if chunk:
+                fh.write(chunk)
+    return str(target_path)

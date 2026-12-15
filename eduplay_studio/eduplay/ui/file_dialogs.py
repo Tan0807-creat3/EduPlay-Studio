@@ -343,3 +343,38 @@ def get_save_file_name(parent, title: str, directory: str = "", name_filter: str
     return ""
 
 
+def get_existing_directory(parent, title: str, directory: str = "") -> str:
+    """OneDrive-aware Directory picker. Returns normalized existing dir."""
+    directory = _resolve_initial_directory(directory)
+    dlg = _create_dialog(
+        parent=parent,
+        title=title,
+        file_mode=QFileDialog.Directory,
+        accept_mode=QFileDialog.AcceptOpen,
+        directory=directory,
+    )
+    try:
+        dlg.setOption(QFileDialog.ShowDirsOnly, True)
+    except Exception:
+        pass
+    if dlg.exec():
+        sel = dlg.selectedFiles()
+        raw = sel[0] if sel else ""
+        if not raw:
+            return ""
+        try:
+            from eduplay.core.path_resolver import PathResolver
+            resolved = PathResolver.resolve_user_file_any(raw)
+            if resolved and resolved.exists():
+                return str(resolved)
+            norm = PathResolver.normalize_user_path(raw)
+            if norm:
+                cand = PathResolver.resolve_user_file_any(norm)
+                if cand and cand.exists():
+                    return str(cand)
+                if Path(norm).exists():
+                    return norm
+        except Exception:
+            pass
+        return raw
+    return ""

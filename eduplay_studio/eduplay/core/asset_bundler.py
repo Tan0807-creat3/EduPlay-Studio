@@ -60,6 +60,7 @@ class AssetBundler:
             return f"data:{mime_type};base64,{base64_data}"
             
         except Exception as e:
+            print(f"Error encoding file {file_path}: {e}")
             return None
     
     def bundle_css_file(self, css_path: Path) -> str:
@@ -91,6 +92,7 @@ class AssetBundler:
             return bundled_css
             
         except Exception as e:
+            print(f"Error bundling CSS {css_path}: {e}")
             return ""
     
     def bundle_javascript_file(self, js_path: Path) -> str:
@@ -99,6 +101,7 @@ class AssetBundler:
             with open(js_path, 'r', encoding='utf-8') as f:
                 return f.read()
         except Exception as e:
+            print(f"Error bundling JS {js_path}: {e}")
             return ""
     
     def create_asset_manifest(self) -> Dict[str, str]:
@@ -114,8 +117,72 @@ class AssetBundler:
                     manifest[str(relative_path).replace('\\', '/')] = base64_data
         
         return manifest
-
-
+    
+    def create_single_file_html(self, html_template: str, game_data: Dict, 
+                              css_files: List[str], js_files: List[str]) -> str:
+        """Create single HTML file with all assets embedded"""
+        
+        # Bundle CSS files
+        bundled_css = []
+        for css_file in css_files:
+            css_path = self.assets_dir / css_file
+            if css_path.exists():
+                css_content = self.bundle_css_file(css_path)
+                bundled_css.append(css_content)
+        bundled_css.append("""
+.progressBar{background:#020617 !important;border:1px solid rgba(227,171,40,0.75) !important;border-radius:10px !important;overflow:hidden !important;}
+.progressLevel{background:#E3AB28 !important;min-height:24px !important;border-radius:9px !important;}
+""")
+        
+        # Bundle JS files
+        bundled_js = []
+        for js_file in js_files:
+            js_path = self.assets_dir / js_file
+            if js_path.exists():
+                js_content = self.bundle_javascript_file(js_path)
+                bundled_js.append(js_content)
+        
+        # Create asset manifest
+        asset_manifest = self.create_asset_manifest()
+        
+        # Embed game data
+        game_data_json = json.dumps(game_data, ensure_ascii=False, indent=2)
+        
+        # Create final HTML
+        single_file_html = f"""<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{game_data.get('title', 'Ai Là Triệu Phú')}</title>
+    <style>
+{chr(10).join(bundled_css)}
+    </style>
+    {_OFFLINE_MATH_HEAD}
+</head>
+<body>
+    <!-- Game Data -->
+    <script id="game-data" type="application/json">
+{game_data_json}
+    </script>
+    
+    <!-- Asset Manifest -->
+    <script id="asset-manifest" type="application/json">
+{json.dumps(asset_manifest, ensure_ascii=False, indent=2)}
+    </script>
+    
+    <!-- Game HTML Content -->
+    {html_template}
+    
+    <!-- Bundled JavaScript -->
+    <script>
+{chr(10).join(bundled_js)}
+    </script>
+</body>
+</html>"""
+        
+        return single_file_html
+    
     def process_html_template(self, html_content: str) -> str:
         """Process HTML template to replace asset references with base64 data"""
         

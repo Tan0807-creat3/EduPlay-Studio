@@ -10742,6 +10742,20 @@ QLabel {
                         target_name = ""
                         if m:
                             target_name = str(m.group(1) or "").strip().strip('"').strip("'")
+                        # Fix 2026-12-15: cũ bị “tạo dự án mới tên Đa thức thuộc thể loại
+                        # game AI là triệu phú” → tên nguyên cả câu. Cắt phần mô tả
+                        # thể loại khỏi tên (giống bộ làm sạch của CREATE_PROJECT).
+                        try:
+                            import re as _re_name
+                            _name_cut = _re_name.compile(
+                                r"\s+(?:thuộc|thuoc|thể loại|the loai|loại game|loai game|"
+                                r"game AI|game ai|kiểu game|kieu game|kiểu|kieu|về|ve|cho|"
+                                r"loại|loai|game|dành cho|danh cho|với|voi)\s+.*$",
+                                _re_name.IGNORECASE,
+                            )
+                            target_name = _name_cut.sub("", target_name).strip().strip('"').strip("'")
+                        except Exception:
+                            pass
                         if target_name:
                             try:
                                 target_name = target_name[:80].strip()

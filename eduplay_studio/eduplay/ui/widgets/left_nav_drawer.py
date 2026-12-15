@@ -307,6 +307,8 @@ class LeftNavDrawer(QFrame):
         except Exception:
             pass
 
+    def _is_compact_layout(self) -> bool:
+        return False
 
     def _apply_responsive_layout(self):
         try:

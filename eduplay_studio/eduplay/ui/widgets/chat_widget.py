@@ -248,7 +248,7 @@ class ChatWidget(QWidget):
         except Exception:
             pass
 
-
+        
     def _paint_header_theme(self, header=None):
         """Ve lai nen header + mau chu EDUBOT tuong phan theo theme.
 
@@ -463,7 +463,7 @@ class ChatWidget(QWidget):
         self.chat_content.setStyleSheet(f"#chat_content {{ background-color: {chat_bg}; }}")
         
         return self.chat_view
-
+        
 
     def show_working(self, text=None):
         """Bat hieu ung "AI dang lam viec" cho luu phu (dich, tom tat...):
@@ -980,6 +980,29 @@ class ChatWidget(QWidget):
                 s = re.sub(r"\bCOMMAND\s*:\s*", "", s, flags=re.IGNORECASE)
             except Exception:
                 pass
+        # Fix 2026-12-15 (bổ sung): check JSON trần TRÊN TOÀN BỘ text s TRƯỚC
+        # khi lọc theo dòng - vì loop bên dưới xóa sẵn các dòng "{"/"}" làm
+        # JSON nhiều dòng (vd AI xuất payload tạo dự án xuống nhiều dòng)
+        # không còn parse được, làm rò rỉ phần thân ra bong bóng chat.
+        try:
+            import json as _json_leak2
+            _leak2 = str(s or "").strip()
+            if _leak2.startswith("{") and _leak2.endswith("}"):
+                # AI hay xuất JSON có dấu phẩy thừa trước "}" - nới lỏng để vẫn khớp
+                _leak2r = re.sub(r",\s*([}\]])", r"\1", _leak2) if re is not None else _leak2
+                _obj2 = _json_leak2.loads(_leak2r)
+                if isinstance(_obj2, dict) and (
+                    "game_type" in _obj2
+                    or "project_name" in _obj2
+                    or (
+                        "name" in _obj2
+                        and len(_obj2) <= 4
+                        and not any(k in _obj2 for k in ("question", "options", "answers", "type", "explanation"))
+                    )
+                ):
+                    return ""
+        except Exception:
+            pass
         lines = str(s or "").splitlines()
         out_lines = []
         for ln in lines:
@@ -1023,6 +1046,41 @@ class ChatWidget(QWidget):
                         continue
             out_lines.append(str(ln or ""))
         out = "\n".join(out_lines).strip()
+        # Fix 2026-12-15: AI thỉnh thoảng xuất JSON TRẦN (không có CREATE_PROJECT:)
+        # kiểu {"name":"...","game_type":"..."} → bị hiển thị nguyên xi thành bong bóng
+        # chat. Nhận diện JSON object trần chứa field của payload tạo dự án/câu hỏi
+        # (game_type / project_name) và bỏ hẳn — lệnh thật (nếu có) vẫn chạy ở
+        # _execute_ai_tool, đây chỉ là phần rò rỉ hiển thị.
+        try:
+            import json as _json_leak
+            _leak = out.strip()
+            if _leak.startswith("{") and _leak.endswith("}"):
+                _obj = _json_leak.loads(_leak)
+                if isinstance(_obj, dict) and (
+                    "game_type" in _obj
+                    or "project_name" in _obj
+                    or (
+                        "name" in _obj
+                        and len(_obj) <= 4
+                        and not any(k in _obj for k in ("question", "options", "answers", "type", "explanation"))
+                    )
+                ):
+                    return ""
+        except Exception:
+            pass
+        # Dạng nhiều dòng: bỏ từng dòng là field của JSON payload leaked
+        # ("game_type": ..., "project_name": ...) khi quanh đó có ngoặc JSON.
+        try:
+            if ("{" in out and "}" in out) and re is not None:
+                _lines2 = []
+                for _ln in out.splitlines():
+                    _t2 = _ln.strip().rstrip(",")
+                    if _t2.startswith('"') and re.match(r'^"(?:game_type|project_name|gameType)"\s*:', _t2):
+                        continue
+                    _lines2.append(_ln)
+                out = "\n".join(_lines2).strip()
+        except Exception:
+            pass
         try:
             if len(out) >= 2 and ((out.startswith('"') and out.endswith('"')) or (out.startswith("'") and out.endswith("'"))):
                 out2 = out[1:-1]
@@ -1605,6 +1663,39 @@ class ChatWidget(QWidget):
             te.setFixedHeight(h)
         except Exception:
             pass
+        # Fix 2026-12-15: khung trắng (input_box) bị nén nhỏ hơn QTextEdit khi
+        # panel hết chỗ -> chữ dòng cuối bị vẽ TRÀN ra ngoài khung. Chốt đế
+        # khung cha luôn >= chiều cao QTextEdit + margin (10,8,8,8) của nó.
+        try:
+            _box = te.parentWidget()
+            if _box is not None:
+                _box.setMinimumHeight(h + 16)
+        except Exception:
+            pass
+        # document().size() cập nhật trễ 1 nhịp so với textChanged -> đo lại
+        # sau khi layout kịp hoàn tất để không kẹt ở chiều cao cũ.
+        try:
+            QTimer.singleShot(0, lambda: self._recheck_input_height(te, min_h, max_h))
+        except Exception:
+            pass
+
+    def _recheck_input_height(self, te, min_h, max_h):
+        try:
+            if not te or not isinstance(te, QTextEdit) or not te.isVisible():
+                return
+            pad = int(18 * float(getattr(self, "_scale", 1.0) or 1.0))
+            desired = int(float(te.document().size().height()) + pad)
+            fm = te.fontMetrics()
+            line_h = int(fm.lineSpacing()) or 18
+            min_h2 = max(min_h, line_h + pad)
+            h = max(min_h2, min(max_h, desired))
+            if int(te.height()) != h:
+                te.setFixedHeight(h)
+            _box = te.parentWidget()
+            if _box is not None:
+                _box.setMinimumHeight(h + 16)
+        except Exception:
+            pass
 
     def apply_theme(self):
         try:
@@ -1915,7 +2006,7 @@ class ChatWidget(QWidget):
         except Exception:
             pass
 
-
+        
     def send_message(self):
         """Send user message"""
         try:
@@ -2222,6 +2313,7 @@ class ChatWidget(QWidget):
                 pass
         except Exception:
             pass
+        print(f"[VOICE] text -> input: {str(text)[:80]}", flush=True)
 
     def _on_voice_error(self, msg: str):
         # Báo lỗi ở placeholder 2s rồi trả lại, không spam bubble chat
@@ -2242,6 +2334,7 @@ class ChatWidget(QWidget):
             QTimer.singleShot(2000, lambda: self._restore_voice_placeholder(orig))
         except Exception:
             pass
+        print(f"[VOICE] error: {str(msg)[:200]}", flush=True)
 
     def _restore_voice_placeholder(self, orig=None):
         try:
@@ -2331,12 +2424,51 @@ class ChatWidget(QWidget):
                 pass
             return fallback
         import threading
+        def _collect_whisper_keys():
+            keys = []
+            try:
+                from eduplay.core.settings_manager import SettingsManager
+                sm = SettingsManager()
+                single = str(sm.get("ai_settings.groq_api_key", "") or "").strip()
+                if single:
+                    keys.append(single)
+                multi = sm.get("ai_settings.groq_api_keys", "") or sm.get("ai_settings.groq_keys", "")
+                if isinstance(multi, list):
+                    for k in multi:
+                        k = str(k or "").strip()
+                        if k and k not in keys:
+                            keys.append(k)
+                elif isinstance(multi, str) and multi.strip():
+                    import re
+                    for part in re.split(r"[,;\s]+", multi.strip()):
+                        part = part.strip()
+                        if part and part not in keys:
+                            keys.append(part)
+            except Exception:
+                pass
+            try:
+                import os as _os
+                for env_name in ("GROQ_API_KEY", "GROQ_KEY_1", "GROQ_KEY_2", "GROQ_KEY_3", "GROQ_KEY_4", "GROQ_KEY_5"):
+                    k = str(_os.getenv(env_name) or "").strip()
+                    if k and k not in keys:
+                        keys.append(k)
+                raw = str(_os.getenv("GROQ_API_KEYS") or "").strip()
+                if raw:
+                    import re
+                    for part in re.split(r"[,;\s]+", raw):
+                        part = part.strip()
+                        if part and part not in keys:
+                            keys.append(part)
+            except Exception:
+                pass
+            return keys
         def _run_voice():
             tmp_wav = None
             try:
                 import tempfile, os
                 from pathlib import Path
                 tmp_wav = Path(tempfile.gettempdir()) / f"eduplay_voice_{os.getpid()}_{int(__import__('time').time()*1000)}.wav"
+                print("[VOICE] start recording", flush=True)
                 try:
                     self.voice_status_msg.emit(_t_voice("chat.voice.recording", "Dang ghi am..."))
                 except Exception:
@@ -2354,8 +2486,10 @@ class ChatWidget(QWidget):
                     chunks = []
                     start_t = _time.time()
                     silent_chunks = 0
+                    print("[VOICE] recording via sounddevice (stoppable)", flush=True)
                     while True:
                         if getattr(self, "_voice_stop_requested", False):
+                            print("[VOICE] stop requested, keep recorded chunks", flush=True)
                             break
                         if _time.time() - start_t >= max_dur:
                             break
@@ -2363,6 +2497,7 @@ class ChatWidget(QWidget):
                             rec = sd.rec(int(chunk_dur * sr_rate), samplerate=sr_rate, channels=1, dtype='int16')
                             sd.wait()
                         except Exception as e_chunk:
+                            print(f"[VOICE] chunk failed: {str(e_chunk)[:100]}", flush=True)
                             break
                         chunks.append(rec)
                         try:
@@ -2374,6 +2509,7 @@ class ChatWidget(QWidget):
                                 silent_chunks = 0
                             # Tự dừng sau 2s im lặng mà đã có ít nhất 1.5s tiếng
                             if silent_chunks >= 7 and len(chunks) >= 5:
+                                print("[VOICE] auto-stop on silence", flush=True)
                                 break
                         except Exception:
                             pass
@@ -2388,9 +2524,11 @@ class ChatWidget(QWidget):
                             wf.setframerate(sr_rate)
                             wf.writeframes(data.tobytes())
                         recorded = True
+                        print(f"[VOICE] recorded {len(chunks)} chunks", flush=True)
                     else:
                         raise RuntimeError("no_chunks")
                 except ImportError as e:
+                    print(f"[VOICE] no sounddevice ({str(e)[:80]}), fallback sr.listen", flush=True)
                     try:
                         import speech_recognition as sr
                         r = sr.Recognizer()
@@ -2400,13 +2538,16 @@ class ChatWidget(QWidget):
                             with open(tmp_wav, "wb") as f:
                                 f.write(audio.get_wav_data())
                             recorded = True
+                        print("[VOICE] recorded via microphone (sr fallback)", flush=True)
                     except ImportError as e2:
+                        print(f"[VOICE] missing speech_recognition: {e2}", flush=True)
                         try:
                             self.voice_error_msg.emit(_t_voice("chat.voice.not_installed", "Thiet bi chua cai voice"))
                         except Exception:
                             pass
                         return
                     except Exception as e_sr:
+                        print(f"[VOICE] mic record failed: {str(e_sr)[:150]}", flush=True)
                         try:
                             self.voice_error_msg.emit(f"Voice loi mic: {str(e_sr)[:80]}")
                         except Exception:
@@ -2415,6 +2556,7 @@ class ChatWidget(QWidget):
                 except Exception as e_sr:
                     # sounddevice lỗi (thiếu NumPy như log: "NumPy must be installed") hoặc no_chunks
                     # → fallback sr.listen thay vì báo lỗi ngay
+                    print(f"[VOICE] sounddevice failed ({str(e_sr)[:100]}), fallback sr.listen", flush=True)
                     try:
                         if tmp_wav.exists() and tmp_wav.stat().st_size > 1000:
                             recorded = True
@@ -2432,19 +2574,23 @@ class ChatWidget(QWidget):
                                 with open(tmp_wav, "wb") as f:
                                     f.write(audio.get_wav_data())
                                 recorded = True
+                            print("[VOICE] recorded via microphone (sr fallback after sounddevice fail)", flush=True)
                         except ImportError as e2:
+                            print(f"[VOICE] missing speech_recognition: {e2}", flush=True)
                             try:
                                 self.voice_error_msg.emit(_t_voice("chat.voice.not_installed", "Thiet bi chua cai voice"))
                             except Exception:
                                 pass
                             return
                         except Exception as e_sr2:
+                            print(f"[VOICE] mic record failed: {str(e_sr2)[:150]}", flush=True)
                             try:
                                 self.voice_error_msg.emit(f"Voice loi mic: {str(e_sr2)[:80]}")
                             except Exception:
                                 pass
                             return
                 if not recorded or not tmp_wav.exists():
+                    print("[VOICE] no audio recorded", flush=True)
                     try:
                         self.voice_error_msg.emit("Voice loi: no_audio")
                     except Exception:
@@ -2459,6 +2605,7 @@ class ChatWidget(QWidget):
                     self.voice_status_msg.emit(_t_voice("chat.voice.analyzing", "Dang phan tich..."))
                 except Exception:
                     pass
+                print(f"[VOICE] analyzing {tmp_wav} size={tmp_wav.stat().st_size if tmp_wav.exists() else 0}", flush=True)
                 # Google STT free, thử cả 5 ngôn ngữ (vi/en/fr/es/de), ưu tiên ngôn ngữ UI trước
                 text = ""
                 last_err = ""
@@ -2472,11 +2619,13 @@ class ChatWidget(QWidget):
                     _pref = {"vi": "vi-VN", "en": "en-US", "fr": "fr-FR", "es": "es-ES", "de": "de-DE"}.get(_cur)
                     if _pref and _pref in _order:
                         _order = [_pref] + [c for c in _order if c != _pref]
+                    print(f"[VOICE] Google STT free order={_order}", flush=True)
                     for lang_code in _order:
                         try:
                             text2 = r.recognize_google(audio, language=lang_code)
                             if str(text2 or "").strip():
                                 text = str(text2).strip()
+                                print(f"[VOICE] Google STT OK lang={lang_code} len={len(text)}", flush=True)
                                 break
                         except Exception as e_one:
                             try:
@@ -2500,16 +2649,18 @@ class ChatWidget(QWidget):
                             last_err = str(e_google)[:200] or type(e_google).__name__
                     except Exception:
                         last_err = str(e_google)[:200] or "unknown"
+                    print(f"[VOICE] Google STT fail: {last_err}", flush=True)
                 try:
                     if tmp_wav and tmp_wav.exists():
                         tmp_wav.unlink(missing_ok=True)
                 except Exception:
                     pass
                 if text:
+                    print(f"[VOICE] done text len={len(text)}", flush=True)
                     try:
                         self.voice_text_msg.emit(text)
                     except Exception as e:
-                        pass
+                        print(f"[VOICE] emit text failed: {e}", flush=True)
                 else:
                     low = str(last_err).lower()
                     if any(k in low for k in ["429", "503", "overloaded", "rate", "capacity", "busy", "quota"]):
@@ -2523,6 +2674,7 @@ class ChatWidget(QWidget):
                         except Exception:
                             pass
             except Exception as e:
+                print(f"[VOICE] fatal: {str(e)[:200]}", flush=True)
                 try:
                     self.voice_error_msg.emit(f"Voice loi: {str(e)[:100]}")
                 except Exception:
@@ -2579,7 +2731,7 @@ class ChatWidget(QWidget):
         try:
             from PySide6.QtTextToSpeech import QTextToSpeech
             try:
-                pass
+                print(f"[TTS] engines={QTextToSpeech.availableEngines()}", flush=True)
             except Exception:
                 pass
             # Chọn engine có voice khớp ngôn ngữ UI (winrt thường có voice Việt, sapi chỉ có Anh)
@@ -2594,6 +2746,7 @@ class ChatWidget(QWidget):
                 try:
                     _cand = QTextToSpeech(_eng, self) if _eng else QTextToSpeech(self)
                 except Exception as e_eng:
+                    print(f"[TTS] engine {_eng} failed: {str(e_eng)[:80]}", flush=True)
                     continue
                 _score = 0
                 try:
@@ -2609,6 +2762,7 @@ class ChatWidget(QWidget):
                         _score = 1 if len(_cand.availableVoices()) else 0
                 except Exception:
                     _score = 0
+                print(f"[TTS] engine candidate {_eng}: score={_score}", flush=True)
                 if _score > _best_score:
                     if _best is not None:
                         try:
@@ -2642,15 +2796,17 @@ class ChatWidget(QWidget):
                         _vinfo.append(f"{v.name()}@{v.locale().name()}")
                     except Exception:
                         _vinfo.append("?")
+                print(f"[TTS] engine={tts.engine()}, voices={len(tts.availableVoices())} {_vinfo}", flush=True)
             except Exception as e:
-                pass
+                print(f"[TTS] engine info failed: {str(e)[:100]}", flush=True)
             try:
-                tts.errorOccurred.connect(lambda _err, _msg="": None)
+                tts.errorOccurred.connect(lambda _err, _msg="": print(f"[TTS] engine error: {_msg or _err}", flush=True))
             except Exception:
                 pass
             self._tts_engine = tts
             return tts
         except Exception as e:
+            print(f"[TTS] unavailable: {str(e)[:100]}", flush=True)
             return None
 
     def _detect_speak_lang(self, text: str) -> str:
@@ -2724,6 +2880,7 @@ class ChatWidget(QWidget):
                             except Exception:
                                 _vl = ""
                             if lang in _vl or (lang == "vi" and "vie" in _vl):
+                                print(f"[TTS] switch engine {_cur_eng}->{_eng} for lang={lang}", flush=True)
                                 try:
                                     old = getattr(self, "_tts_engine", None)
                                     if old is not None:
@@ -2753,6 +2910,7 @@ class ChatWidget(QWidget):
             return self._get_tts()
 
     def _toggle_speak(self, text: str, btn=None):
+        print("[TTS] button clicked", flush=True)
         try:
             # Chuan bi van ban: bo the HTML, bo dau markdown (**in dam** ->
             # may se doc "sao sao sao"), bo emoji va sua cach doc ten
@@ -2768,12 +2926,14 @@ class ChatWidget(QWidget):
             except Exception:
                 plain = str(text or "").strip()
         if not plain:
+            print("[TTS] empty text, skip", flush=True)
             return
         # Giới hạn độ dài đọc để không kẹt
         if len(plain) > 800:
             plain = plain[:800].rstrip() + "..."
         # Nhận diện ngôn ngữ của chính đoạn text (không dùng ngôn ngữ UI)
         _lang = self._detect_speak_lang(plain)
+        print(f"[TTS] speak len={len(plain)} text_lang={_lang} ui_lang={getattr(self, 'language', '?')}", flush=True)
         try:
             tts = self._get_tts_for_lang(_lang)
             if tts is None:
@@ -2793,12 +2953,14 @@ class ChatWidget(QWidget):
                             try:
                                 tts.setVoice(v)
                                 _matched = True
+                                print(f"[TTS] voice matched: {v.name()}@{_vl}", flush=True)
                                 break
                             except Exception:
                                 continue
                 except Exception:
                     pass
                 if not _matched:
+                    print(f"[TTS] no native voice for lang={_lang}, Google TTS fallback", flush=True)
                     self._speak_google(plain, _lang, btn)
                     return
             except Exception:
@@ -2842,7 +3004,7 @@ class ChatWidget(QWidget):
                 pass
             tts.say(plain)
             try:
-                pass
+                print(f"[TTS] say called, state={tts.state()}", flush=True)
             except Exception:
                 pass
             # Khôi phục icon khi đọc xong (kết nối 1 lần, tránh spam connect)
@@ -2872,7 +3034,7 @@ class ChatWidget(QWidget):
             except Exception:
                 pass
         except Exception as e:
-            pass
+            print(f"[TTS] speak failed: {str(e)[:120]}", flush=True)
 
     def _stop_google(self):
         try:
@@ -2893,6 +3055,7 @@ class ChatWidget(QWidget):
         # Chống bấm dồn khi đang tải: bấm lại thì bỏ qua (tránh 4 thread cùng tải)
         try:
             if getattr(self, "_google_loading", False):
+                print("[TTS] Google already loading, ignore", flush=True)
                 return
             if str(getattr(self, "_google_last_text", "")) == str(text or "") and getattr(self, "_google_playing", False):
                 try:
@@ -2922,6 +3085,7 @@ class ChatWidget(QWidget):
                     pass
         except Exception:
             pass
+        print(f"[TTS] Google TTS lang={lang} len={len(text or '')}", flush=True)
         try:
             if btn is not None:
                 btn.setText("🔇")
@@ -2942,6 +3106,7 @@ class ChatWidget(QWidget):
                 if cur:
                     parts.append(cur)
                 parts = [p for p in parts if p][:6]
+                print(f"[TTS] Google parts={len(parts)}", flush=True)
                 if not parts:
                     try:
                         self.voice_error_msg.emit("Voice loi: empty")
@@ -2956,13 +3121,16 @@ class ChatWidget(QWidget):
                     try:
                         from urllib.parse import quote as _quote
                         url = f"https://translate.google.com/translate_tts?ie=UTF-8&tl={lang}&client=tw-ob&q={_quote(part)}"
+                        print(f"[TTS] Google chunk {i} downloading...", flush=True)
                         r = _rq.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", "Referer": "https://translate.google.com/"}, timeout=10)
+                        print(f"[TTS] Google chunk {i} HTTP {r.status_code} bytes={len(r.content or b'')}", flush=True)
                         if r.status_code != 200 or not r.content:
                             continue
                         fp = _Path(_tf.gettempdir()) / f"eduplay_tts_{i}_{abs(hash(part)) % 100000}.mp3"
                         fp.write_bytes(r.content)
                         files.append(str(fp))
                     except Exception as e_dl:
+                        print(f"[TTS] Google chunk {i} fail: {str(e_dl)[:100]}", flush=True)
                         continue
                 if not files:
                     try:
@@ -2985,6 +3153,7 @@ class ChatWidget(QWidget):
                 except Exception:
                     pass
             except Exception as e:
+                print(f"[TTS] Google prep fail: {str(e)[:120]}", flush=True)
                 try:
                     self.voice_error_msg.emit(f"Voice loi: {str(e)[:80]}")
                 except Exception:
@@ -2997,6 +3166,7 @@ class ChatWidget(QWidget):
         _th.Thread(target=_run_dl, daemon=True).start()
 
     def _play_google_next(self):
+        print("[TTS] _play_google_next called", flush=True)
         try:
             files = list(getattr(self, "_google_files", []) or [])
             idx = int(getattr(self, "_google_idx", 0) or 0)
@@ -3045,20 +3215,42 @@ class ChatWidget(QWidget):
             except Exception:
                 pass
             def _on_err(_e, _s=""):
-                pass
+                print(f"[TTS] Google play err: {_s or _e}", flush=True)
             try:
                 player.errorOccurred.connect(_on_err)
             except Exception:
                 pass
             player.setSource(QUrl.fromLocalFile(files[idx]))
             player.play()
+            print(f"[TTS] playing chunk {idx+1}/{len(files)}", flush=True)
         except Exception as e:
+            print(f"[TTS] Google play fail: {str(e)[:120]}", flush=True)
             try:
                 self._google_playing = False
             except Exception:
                 pass
 
-
+    def _show_next_suggestions(self, last_topic: str = ""):
+        """Gợi ý 3 câu tiếp theo sau khi AI tạo xong"""
+        try:
+            lang = getattr(self, 'language', 'vi')
+            if lang == 'vi':
+                base = [
+                    f"Tạo thêm 5 câu về {last_topic}" if last_topic else "Tạo thêm 5 câu nữa",
+                    "Thêm ảnh cho các câu vừa tạo",
+                    "Xuất HTML để xem trước",
+                ]
+            else:
+                base = [
+                    f"Create 5 more about {last_topic}" if last_topic else "Create 5 more",
+                    "Add images to new questions",
+                    "Export HTML to preview",
+                ]
+            # hiện gợi ý dưới dạng tin AI nhẹ (không spam nếu đã có)
+            self.add_message("AI", "Gợi ý tiếp: " + " | ".join([f"\"{x}\"" for x in base]) if lang=='vi' else "Next: " + " | ".join([f"\"{x}\"" for x in base]), "ai")
+        except Exception:
+            pass
+        
     def simulate_ai_response(self, user_message):
         """Simulate AI response based on user message"""
         message_lower = user_message.lower()
@@ -3141,7 +3333,7 @@ class ChatWidget(QWidget):
         except Exception:
             pass
 
-
+        
     def mousePressEvent(self, event):
         """Handle mouse press for dragging"""
         if event.button() == Qt.LeftButton:

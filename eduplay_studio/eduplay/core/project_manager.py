@@ -171,6 +171,14 @@ class ProjectManager:
     # media base64) de undo khong bao gio lam mat du lieu; cac buoc giong
     # nhau lien tiep duoc bo qua nen RAM tang khong dang ke.
 
+    def _snapshot_questions(self) -> List:
+        try:
+            import copy as _copy
+
+            qs = (self.current_project or {}).get("questions", []) or []
+            return _copy.deepcopy(qs) if isinstance(qs, list) else []
+        except Exception:
+            return []
 
     def _snapshot_state(self) -> Dict:
         """Snapshot full undo (questions + game_config + name + description)."""
@@ -458,6 +466,7 @@ class ProjectManager:
             return project_data
             
         except Exception as e:
+            print(f"Error loading project {project_id}: {e}")
             # File chinh loi -> thu khoi phuc tu backup xoay vong moi nhat
             try:
                 restored = self._restore_from_backup(str(project_id))
@@ -702,6 +711,7 @@ class ProjectManager:
             return True
             
         except Exception as e:
+            print(f"Error saving project: {e}")
             return False
     
     def get_all_projects(self) -> List[Dict]:
@@ -780,14 +790,14 @@ class ProjectManager:
                             except Exception:
                                 pass
                             if not restored_ok:
-                                pass
+                                print(f"Error reading project {project_dir.name}: {e}")
                             continue
             
             # Sort by modification date (newest first)
             projects.sort(key=lambda x: x.get("modified_at", ""), reverse=True)
             
         except Exception as e:
-            pass
+            print(f"Error scanning projects directory: {e}")
         
         return projects
 
@@ -803,6 +813,21 @@ class ProjectManager:
             pass
         return [str(n) for n in names if str(n or "").strip()]
 
+    def get_all_project_tags(self, projects: Optional[List[Dict]] = None) -> List[str]:
+        source = projects if isinstance(projects, list) else self.get_all_projects()
+        seen = set()
+        out: List[str] = []
+        for project in source:
+            if not isinstance(project, dict):
+                continue
+            for tag in self._normalize_tags(project.get("tags")):
+                lowered = tag.lower()
+                if lowered in seen:
+                    continue
+                seen.add(lowered)
+                out.append(tag)
+        out.sort(key=lambda item: item.lower())
+        return out
 
     def filter_projects(
         self,
@@ -940,6 +965,7 @@ class ProjectManager:
                 # Verify
                 try:
                     if project_dir.exists():
+                        print(f"Error deleting project {pid}: still exists after rmtree ({e2})")
                         return False
                 except Exception:
                     pass
@@ -958,7 +984,7 @@ class ProjectManager:
             return True
         except Exception as e:
             try:
-                pass
+                print(f"Error deleting project {project_id}: {e}")
             except Exception:
                 pass
             return False
@@ -1125,6 +1151,7 @@ class ProjectManager:
             # === Safety net: chặn trùng lặp ngay tại tầng lưu ===
             try:
                 if self._is_duplicate_question(question_data, questions):
+                    print(f"[DEDUP] skip duplicate question: {str(question_data.get('question') or '')[:60]}")
                     return False
             except Exception:
                 pass
@@ -1161,6 +1188,7 @@ class ProjectManager:
             return self.save_project()
             
         except Exception as e:
+            print(f"Error adding question: {e}")
             return False
     
     def update_question(self, question_id: str, question_data: Dict) -> bool:
@@ -1185,6 +1213,7 @@ class ProjectManager:
             return self.save_project()
             
         except Exception as e:
+            print(f"Error updating question {question_id}: {e}")
             return False
     
     def delete_question(self, question_id: str) -> bool:
@@ -1210,6 +1239,7 @@ class ProjectManager:
             return self.save_project()
             
         except Exception as e:
+            print(f"Error deleting question {question_id}: {e}")
             return False
 
     def duplicate_question(self, question_id: str) -> str:
@@ -1258,8 +1288,41 @@ class ProjectManager:
             return new_id if ok else ""
         except Exception:
             return ""
-
-
+    
+    def add_media_file(self, file_path: str, file_name: str) -> Optional[str]:
+        """Add a media file to current project"""
+        if not self.current_project:
+            return None
+        
+        try:
+            project_id = self.current_project["id"]
+            project_dir = self.projects_dir / project_id
+            media_dir = project_dir / "media"
+            
+            # Copy file to project media directory
+            dest_path = media_dir / file_name
+            shutil.copy2(file_path, dest_path)
+            
+            # Add to project metadata
+            if "media_files" not in self.current_project:
+                self.current_project["media_files"] = []
+            
+            media_info = {
+                "name": file_name,
+                "path": str(dest_path.relative_to(project_dir)),
+                "type": self._get_file_type(file_name),
+                "added_at": datetime.now().isoformat()
+            }
+            
+            self.current_project["media_files"].append(media_info)
+            self.save_project()
+            
+            return str(dest_path)
+            
+        except Exception as e:
+            print(f"Error adding media file: {e}")
+            return None
+    
     def update_game_config(self, config: Dict) -> bool:
         """Update game configuration"""
         if not self.current_project:
@@ -1274,6 +1337,7 @@ class ProjectManager:
             return self.save_project()
 
         except Exception as e:
+            print(f"Error updating game config: {e}")
             return False
 
     def rename_project(self, project_id: str, new_name: str) -> Dict:
@@ -1348,6 +1412,22 @@ class ProjectManager:
                 "randomize_questions": True
             }
     
+    def _get_file_type(self, file_name: str) -> str:
+        """Get file type based on extension"""
+        ext = file_name.lower().split('.')[-1] if '.' in file_name else ''
+        
+        image_exts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg']
+        audio_exts = ['mp3', 'wav', 'ogg', 'm4a']
+        video_exts = ['mp4', 'avi', 'mov', 'wmv', 'flv']
+        
+        if ext in image_exts:
+            return "image"
+        elif ext in audio_exts:
+            return "audio"
+        elif ext in video_exts:
+            return "video"
+        else:
+            return "other"
 """
 Nguyen-Thanh-Tan ¬_¬
 """

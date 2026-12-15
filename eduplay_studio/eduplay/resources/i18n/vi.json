@@ -1301,6 +1301,6 @@
   "export.exam.tf_mark_false": "Sai",
   "editor.saving_project": "Đang lưu dự án...",
   "export.exam.exam_title": "ĐỀ KIỂM TRA",
-  "export.exam.year_line": "NĂM HỌC {y1} – {y2}",
+  "export.exam.year_line": "NĂM HỌC …………………",
   "export.exam.warning_label": "Lưu ý:"
 }

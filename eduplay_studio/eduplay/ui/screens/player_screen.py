@@ -798,6 +798,14 @@ class PlayerScreen(QWidget):
         self._set_selected_project(meta)
         self.load_selected_project_preview()
 
+    def _open_project_dir_meta(self, meta: dict):
+        self._set_selected_project(meta)
+        try:
+            proj_dir = Path(str((meta or {}).get("project_dir", "")))
+            if proj_dir and str(proj_dir) and proj_dir.exists():
+                os.startfile(str(proj_dir))
+        except Exception:
+            pass
 
     def load_selected_project_preview(self):
         """Load selected [project]_preview.html."""
@@ -914,8 +922,79 @@ class PlayerScreen(QWidget):
                 )
         except Exception:
             pass
-
-
+    
+    def choose_game_folder(self):
+        """Let user choose a game folder"""
+        from eduplay.core.i18n import I18n
+        from eduplay.core.settings_manager import SettingsManager
+        l = SettingsManager().get_language() or 'en'
+        folder_path = QFileDialog.getExistingDirectory(
+            self,
+            I18n.t('player.choose_dialog_title', l),
+            "",
+            QFileDialog.Option.ShowDirsOnly
+        )
+        
+        if folder_path:
+            self.load_game_from_folder(folder_path)
+    
+    def choose_html_file(self):
+        """Let user choose a single HTML file"""
+        try:
+            from eduplay.core.i18n import I18n
+            from eduplay.core.settings_manager import SettingsManager
+            l = SettingsManager().get_language() or 'en'
+            title = getattr(I18n, 't', lambda k, _l: 'Choose HTML file')( 'player.choose_file_dialog_title', l )
+        except Exception:
+            title = "Choose HTML file"
+        file_path, _ = QFileDialog.getOpenFileName(self, title, "", "HTML Files (*.html)")
+        if file_path:
+            try:
+                content = Path(file_path).read_text(encoding="utf-8", errors="ignore")
+                markers = [
+                    "const gameData",
+                    "id=\"game-data\"",
+                    '"game_type": "fishing"',
+                    "quiz-root"
+                ]
+                if not any(m in content for m in markers):
+                    try:
+                        from eduplay.core.i18n import I18n
+                        from eduplay.core.settings_manager import SettingsManager
+                        l = getattr(self, 'language', None) or SettingsManager().get_language() or 'en'
+                        QMessageBox.warning(self, getattr(I18n, 't', lambda k, _l: 'Invalid')( 'player.invalid_html_title', l ), getattr(I18n, 't', lambda k, _l: 'Folder does not contain EduPlay exported HTML game.')( 'player.invalid_html_desc', l ))
+                    except Exception:
+                        QMessageBox.warning(self, self._t("player.invalid_html_title", "Invalid"), self._t("player.invalid_html_file_desc", "Selected file is not an EduPlay HTML game"))
+                    return
+            except Exception:
+                pass
+            self.load_html_game(file_path)
+    
+    def open_game_folder(self):
+        """Open current game folder in file explorer"""
+        if self.current_game_path:
+            folder_path = Path(self.current_game_path).parent
+            if folder_path.exists():
+                os.startfile(str(folder_path))
+            else:
+                from eduplay.core.i18n import I18n
+                from eduplay.core.settings_manager import SettingsManager
+                l = getattr(self, 'language', None) or SettingsManager().get_language() or 'en'
+                QMessageBox.warning(self, self._t("player.warning_title", "Warning"), I18n.t('player.folder_not_exist', l))
+        else:
+            meta = self._current_project_meta()
+            try:
+                proj_dir = Path(str((meta or {}).get("project_dir", "")))
+            except Exception:
+                proj_dir = Path("")
+            if proj_dir and str(proj_dir) and proj_dir.exists():
+                os.startfile(str(proj_dir))
+            else:
+                from eduplay.core.i18n import I18n
+                from eduplay.core.settings_manager import SettingsManager
+                l = getattr(self, 'language', None) or SettingsManager().get_language() or 'en'
+                QMessageBox.information(self, self._t("common.ok", "Thông báo"), I18n.t('player.no_game_loaded', l))
+    
     def _fade_in_game_view(self):
         """Mo dan web view khi game bat dau chay (~220ms).
 
@@ -937,7 +1016,94 @@ class PlayerScreen(QWidget):
         except Exception:
             pass
 
-
+    def load_game_from_folder(self, folder_path):
+        """Load game from selected folder"""
+        folder = Path(folder_path)
+        from eduplay.core.i18n import I18n
+        from eduplay.core.settings_manager import SettingsManager
+        l = getattr(self, 'language', None) or SettingsManager().get_language() or 'en'
+        
+        # Look for game files in priority order
+        game_files = [
+            ("index.html", "html"),
+            ("game.py", "python"),
+            ("main.py", "python")
+        ]
+        
+        game_file = None
+        game_type = None
+        
+        for filename, file_type in game_files:
+            file_path = folder / filename
+            if file_path.exists():
+                game_file = file_path
+                game_type = file_type
+                break
+        
+        if not game_file:
+            html_candidates = list(folder.glob("*.html"))
+            chosen_html = None
+            for fp in html_candidates:
+                try:
+                    content = fp.read_text(encoding="utf-8", errors="ignore")
+                    markers = [
+                        "const gameData",
+                        "id=\"game-data\"",
+                        '"game_type": "fishing"',
+                        "quiz-root"
+                    ]
+                    if any(m in content for m in markers):
+                        chosen_html = fp
+                        break
+                except Exception:
+                    continue
+            if chosen_html:
+                game_file = chosen_html
+                game_type = "html"
+            else:
+                QMessageBox.warning(
+                    self,
+                    I18n.t('player.not_found_title', l),
+                    I18n.t('player.not_found_desc', l)
+                )
+                return
+        
+        # Validate and load the game
+        if game_type == "html":
+            try:
+                content_path = game_file if game_file else (folder / "index.html")
+                content = Path(content_path).read_text(encoding="utf-8", errors="ignore")
+                markers = [
+                    "const gameData",
+                    "<div id=\"qtext\"",
+                    "<div id=\"lake\"",
+                    "id=\"game-data\"",
+                    '"game_type": "fishing"'
+                ]
+                if not any(m in content for m in markers):
+                    QMessageBox.warning(self, I18n.t('player.invalid_html_title', l), I18n.t('player.invalid_html_desc', l))
+                    return
+            except Exception:
+                pass
+            self.load_html_game(str(game_file))
+        elif game_type == "python":
+            data_file = folder / "game_data.json"
+            if not data_file.exists():
+                try:
+                    from eduplay.core.i18n import I18n
+                    from eduplay.core.settings_manager import SettingsManager
+                    l = getattr(self, 'language', None) or SettingsManager().get_language() or 'en'
+                    title = I18n.t('player.python_missing_data_title', l)
+                    desc = I18n.t('player.python_missing_data_desc', l)
+                except Exception:
+                    title = "Missing data"
+                    desc = "game_data.json not found for the Python game."
+                QMessageBox.warning(self, title, desc)
+                return
+            self.load_python_game(str(game_file))
+        
+        self.current_game_path = str(game_file)
+    
     def load_html_game(self, html_file):
         """Load HTML game in web view"""
         try:
@@ -1085,7 +1251,16 @@ class PlayerScreen(QWidget):
                 f"{str(e)}"
             )
             self.show_welcome_panel()
-
+    
+    def reload_game(self):
+        """Reload current game"""
+        if self.current_game_path:
+            self.load_game_from_folder(str(Path(self.current_game_path).parent))
+        else:
+            from eduplay.core.i18n import I18n
+            from eduplay.core.settings_manager import SettingsManager
+            l = SettingsManager().get_language() or 'en'
+            QMessageBox.information(self, self._t("player.info_title", "Info"), I18n.t('player.no_game_loaded', l))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -1096,7 +1271,16 @@ class PlayerScreen(QWidget):
             self.set_scale(scale)
         except Exception:
             pass
-
+    
+    def _schedule_web_zoom_update(self):
+        try:
+            t = getattr(self, "_web_zoom_timer", None)
+            if not t:
+                self._update_web_zoom()
+                return
+            t.start(120)
+        except Exception:
+            pass
 
     def _update_web_zoom(self):
         try:
@@ -1106,6 +1290,27 @@ class PlayerScreen(QWidget):
         except Exception:
             pass
 
+    def _apply_web_zoom_result(self, res, view_w, view_h, fallback):
+        try:
+            if bool((res or {}).get('didAuto')):
+                try:
+                    self.web_view.setZoomFactor(1.0)
+                except Exception:
+                    pass
+                return
+            cw = int((res or {}).get('w') or 0)
+            ch = int((res or {}).get('h') or 0)
+            if cw <= 0 or ch <= 0:
+                fallback()
+                return
+            fw = view_w / float(cw)
+            fh = view_h / float(ch)
+            factor = max(0.5, min(2.5, min(fw, fh)))
+            factor = factor * 0.92
+            factor = min(1.0, factor)
+            self.web_view.setZoomFactor(factor)
+        except Exception:
+            fallback()
 
     def set_scale(self, scale: float):
         try:
@@ -1248,8 +1453,40 @@ class PlayerScreen(QWidget):
                 I18n.t("player.warning_title"),
                 I18n.t("player.load_game_error_desc", error=str(e)),
             )
-
-
+    
+    def load_from_project(self):
+        """Load game from existing project"""
+        try:
+            # Import project manager
+            from eduplay.core.i18n import I18n
+            from eduplay.core.project_manager import ProjectManager
+            
+            if not self.project_manager:
+                self.project_manager = ProjectManager()
+            
+            # Get all projects
+            projects = self.project_manager.get_all_projects()
+            
+            if not projects:
+                QMessageBox.information(
+                    self,
+                    I18n.t("player.no_project_title"),
+                    I18n.t("player.no_project_desc"),
+                )
+                return
+            
+            # For now, load the most recent project
+            # In a full implementation, this would show a project selection dialog
+            latest_project = max(projects, key=lambda p: p.get("modified_at", ""))
+            self.load_project_game(latest_project)
+            
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                I18n.t("player.warning_title"),
+                I18n.t("player.load_project_error_desc", error=str(e)),
+            )
+    
     def apply_theme(self, theme: str | None = None):
         """Apply theme to player screen"""
         try:

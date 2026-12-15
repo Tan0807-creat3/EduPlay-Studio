@@ -420,6 +420,7 @@ class SettingsManager:
                 self.save_settings()
                 self._needs_rc2_whats_new = False
         except Exception as e:
+            print(f"Error loading settings: {e}")
             self.settings = self._get_default_settings()
             self._settings_file_existed_on_load = False
             self._needs_rc2_whats_new = False
@@ -536,6 +537,7 @@ class SettingsManager:
                     tmp.unlink(missing_ok=True)
             except Exception:
                 pass
+            print(f"Error saving settings to {target}: {e}")
             return False
 
     def save_settings(self):
@@ -579,7 +581,7 @@ class SettingsManager:
             except Exception:
                 pass
         else:
-            pass
+            print("Error saving settings: all candidate locations failed")
 
     def _split_settings_text(self, raw_text: str) -> tuple[list[str], str]:
         lines = (raw_text or "").splitlines(True)
@@ -601,6 +603,14 @@ class SettingsManager:
         json_text = "".join(lines[i:]).strip()
         return header, json_text
 
+    def _header_has_token(self, header_lines: list[str], token: str) -> bool:
+        t = str(token or "").strip().lower()
+        if not t:
+            return False
+        for ln in header_lines or []:
+            if t in str(ln or "").lower():
+                return True
+        return False
 
     def needs_rc2_whats_new(self) -> bool:
         return False  # Removed What's New RC2 feature
@@ -653,7 +663,7 @@ class SettingsManager:
                 "allow_internet": True,
                 "allow_image_download": True,
                 "request_timeout_sec": 600,
-                "server_base_url": "",
+                "server_base_url": "https://eduplay-ai.onrender.com/openai/v1",
                 "_user_set": False
             },
             "device_auth": {
@@ -750,7 +760,30 @@ class SettingsManager:
             import re
             return re.sub(r'[^a-zA-Z0-9_\-\.]', '', str(val))
         return ""
-
+    
+    def get_api_key_pool(self, service: str) -> list[str]:
+        try:
+            raw = self.get(f"api_keys_pool.{service}", [])
+        except Exception:
+            raw = []
+        if not isinstance(raw, list):
+            return []
+        out: list[str] = []
+        try:
+            import re
+            for v in raw:
+                s = re.sub(r'[^a-zA-Z0-9_\-\.]', '', str(v or ""))
+                if s.strip():
+                    out.append(s.strip())
+        except Exception:
+            for v in raw:
+                try:
+                    s2 = str(v or "").strip()
+                except Exception:
+                    s2 = ""
+                if s2:
+                    out.append(s2)
+        return out
 
     def set_api_key(self, service: str, api_key: str):
         """Set API key for a service"""
@@ -760,7 +793,50 @@ class SettingsManager:
             api_key = re.sub(r'[^a-zA-Z0-9_\-\.]', '', str(api_key))
         self.set(f"api_keys.{service}", api_key)
 
-
+    def set_api_key_pool(self, service: str, api_keys: list[str]):
+        items: list[str] = []
+        try:
+            import re
+            for k in api_keys or []:
+                s = re.sub(r'[^a-zA-Z0-9_\-\.]', '', str(k or ""))
+                if s.strip():
+                    items.append(s.strip())
+        except Exception:
+            for k in api_keys or []:
+                try:
+                    s2 = str(k or "").strip()
+                except Exception:
+                    s2 = ""
+                if s2:
+                    items.append(s2)
+        self.set(f"api_keys_pool.{service}", items)
+    
+    def has_api_key(self, service: str) -> bool:
+        """Check if API key exists for a service"""
+        key = self.get_api_key(service)
+        if key and key.strip():
+            return True
+        try:
+            pool = self.get_api_key_pool(service)
+            if pool:
+                return True
+        except Exception:
+            pass
+        try:
+            env_map = {
+                "google_gemini": ["EDUPLAY_GEMINI_API_KEY", "EDUPLAY_GEMINI_FREE_KEY"],
+                "openai": ["OPENAI_API_KEY"],
+                "groq": ["GROQ_API_KEY", "EDUPLAY_GROQ_API_KEY", "GROQ_API_KEYS", "EDUPLAY_GROQ_API_KEYS"],
+            }
+            candidates = env_map.get(service, [])
+            for var in candidates:
+                val = os.getenv(var, '')
+                if val and val.strip():
+                    return True
+        except Exception:
+            pass
+        return False
+    
     def get_ai_settings(self) -> Dict[str, Any]:
         """Get AI settings"""
         return self.get("ai_settings", {})
@@ -881,8 +957,51 @@ class SettingsManager:
         """Reset all settings to defaults"""
         self.settings = self._get_default_settings()
         self.save_settings()
-
-
+    
+    def export_settings(self, file_path: str):
+        """Export settings to file"""
+        try:
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump(self.settings, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"Error exporting settings: {e}")
+    
+    def import_settings(self, file_path: str):
+        """Import settings from file"""
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                imported_settings = json.load(f)
+            
+            # Merge with current settings
+            self.settings.update(imported_settings)
+            self._migrate_sensitive_settings()
+            self.settings["modified_at"] = datetime.now().isoformat()
+            self.save_settings()
+            
+        except Exception as e:
+            print(f"Error importing settings: {e}")
+    
+    def get_all_settings(self) -> Dict[str, Any]:
+        """Get all settings"""
+        return self.settings.copy()
+    
+    def validate_api_key(self, service: str, api_key: str) -> bool:
+        """Validate API key format (basic validation)"""
+        if not api_key or not api_key.strip():
+            return False
+        
+        # Basic validation for different services
+        if service == "google_gemini":
+            # Google Gemini API keys typically start with "AIza"
+            return api_key.startswith("AIza") and len(api_key) > 30
+        elif service == "openai":
+            # OpenAI API keys typically start with "sk-"
+            return api_key.startswith("sk-") and len(api_key) > 20
+        elif service == "groq":
+            return api_key.startswith("gsk_") and len(api_key) > 20
+        else:
+            # Generic validation - non-empty and reasonable length
+            return len(api_key.strip()) > 10
 """
 Nguyen-Thanh-Tan ¬_¬
 """

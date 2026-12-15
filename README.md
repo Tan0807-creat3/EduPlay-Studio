@@ -5,7 +5,7 @@
 ### Learning-game creation platform · AI-powered · Offline-first
 
 <p>
-  <img src="https://img.shields.io/badge/version-1.0.0-6366F1?style=for-the-badge&labelColor=1E1B4B" alt="version"/>
+  <img src="https://img.shields.io/badge/version-1.0.1-6366F1?style=for-the-badge&labelColor=1E1B4B" alt="version"/>
   <img src="https://img.shields.io/badge/platform-Windows_10%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="windows"/>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="python"/>
   <img src="https://img.shields.io/badge/license-PolyForm_NC-0EA5E9?style=for-the-badge" alt="license"/>
@@ -75,7 +75,9 @@ Inno Setup installer (EN/VI) · Auto update check from GitHub · Clean uninstall
 
 ## 🧩 Full feature list
 
-> The list below documents **the complete capabilities of version 1.0.0 (official release)**.
+> The list below documents **the complete capabilities of version 1.0.1**
+> (exam export, PowerPoint add-in and all 1.0.0 features, plus the bug-fix
+> round documented in [CHANGELOG](CHANGELOG.md)).
 
 ### 🏠 Interface & Navigation
 

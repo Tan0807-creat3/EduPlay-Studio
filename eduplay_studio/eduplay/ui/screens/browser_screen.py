@@ -376,8 +376,52 @@ class ProjectCard(QFrame):
                 self.menu_btn.setVisible(small)
         except Exception:
             pass
-
-
+    
+    def load_thumbnail(self):
+        """Load project thumbnail or show default icon"""
+        # Try to find project thumbnail
+        project_id = self.project_data.get("id", "")
+        if project_id:
+            # Look for thumbnail in project directory
+            project_dir = PathResolver.resolve_projects_dir() / project_id
+            thumbnail_path = project_dir / "thumbnail.png"
+            
+            if thumbnail_path.exists():
+                pixmap = QPixmap(str(thumbnail_path))
+                if not pixmap.isNull():
+                    scaled_pixmap = pixmap.scaled(280, 110, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    thumbnail_label = QLabel()
+                    thumbnail_label.setPixmap(scaled_pixmap)
+                    thumbnail_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    return thumbnail_label
+        
+        # Default icon based on game type
+        game_type = self.project_data.get("game_type", "quiz_classic")
+        default_icons = {
+            "quiz_classic": "📝",
+            "quiz_fishing": "🎣",
+            "fishing": "🎣",
+            "quiz_adventure": "🗡️",
+            "quiz_platformer": "🏃"
+        }
+        
+        icon_text = default_icons.get(game_type, "🎮")
+        default_label = QLabel(icon_text)
+        try:
+            from eduplay.core.settings_manager import SettingsManager
+            theme = SettingsManager().get_theme() or 'dark'
+        except Exception:
+            theme = 'dark'
+        icon_color = "#4A4E5A" if theme == "dark" else "#94A3B8"
+        default_label.setStyleSheet(f"""
+            QLabel {{
+                font-size: 48px;
+                color: {icon_color};
+            }}
+        """)
+        default_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return default_label
+    
     def mouseReleaseEvent(self, event):
         """Emit clicked when released inside card"""
         try:
@@ -1810,7 +1854,7 @@ class BrowserScreen(QWidget):
                 ok = bool(pm.delete_project(pid_to_del))
             except Exception as _e_del:
                 try:
-                    pass
+                    print(f"[BROWSER] delete_project {pid_to_del} exception: {_e_del}")
                 except Exception:
                     pass
                 ok = False
@@ -2114,7 +2158,64 @@ class BrowserScreen(QWidget):
         except Exception:
             pass
 
-
+    def import_project(self):
+        """Import project from file"""
+        try:
+            from eduplay.core.i18n import I18n
+            lang = getattr(self.project_manager, 'language', None)
+            l = lang or 'en'
+            file_path, _ = QFileDialog.getOpenFileName(self, I18n.t('browser.choose_project_file', l), "", I18n.t('browser.file_filters', l))
+            if not file_path:
+                return
+            with open(file_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            from eduplay.core.project_manager import ProjectManager
+            pm = self.project_manager or ProjectManager()
+            name = data.get('name', I18n.t('browser.imported_project', l))
+            desc = data.get('description', '')
+            game_type = data.get('game_type', 'quiz_classic')
+            new_proj = pm.create_project(name, desc, game_type, on_duplicate="suffix")
+            try:
+                if str(new_proj.get("name") or "") != str(name or ""):
+                    try:
+                        dup_note = I18n.t("browser.import_renamed", l, old=str(name or ""), new=str(new_proj.get("name") or ""))
+                        if not dup_note or dup_note == "browser.import_renamed":
+                            raise ValueError("i18n-missing")
+                    except Exception:
+                        dup_note = (
+                            f'Tên "{name}" đã tồn tại nên dự án nhập vào được lưu thành "{new_proj.get("name")}".'
+                            if (l or "en") == "vi"
+                            else f'Name "{name}" already exists, imported project saved as "{new_proj.get("name")}".'
+                        )
+                    try:
+                        win0 = self.window()
+                        if win0 and hasattr(win0, "show_system_notification"):
+                            win0.show_system_notification(I18n.t('browser.import_title', l), dup_note, "warning")
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            # Copy questions and config
+            new_proj['questions'] = data.get('questions', [])
+            new_proj['game_config'] = data.get('game_config', new_proj.get('game_config', {}))
+            pm.save_project(new_proj)
+            QMessageBox.information(self, I18n.t('browser.import_title', l), I18n.t('browser.import_success', l))
+            try:
+                win = self.window()
+                if win and hasattr(win, "show_system_notification"):
+                    win.show_system_notification(I18n.t('browser.import_title', l), I18n.t('browser.import_success', l), "success")
+            except Exception:
+                pass
+            self.refresh_projects()
+        except Exception as e:
+            QMessageBox.critical(self, I18n.t('browser.error', l), f"{I18n.t('browser.import_failed', l)}: {str(e)}")
+            try:
+                win = self.window()
+                if win and hasattr(win, "show_system_notification"):
+                    win.show_system_notification(I18n.t('browser.error', l), f"{I18n.t('browser.import_failed', l)}: {str(e)}", "error")
+            except Exception:
+                pass
+    
     def showEvent(self, event):
         """Handle show event - refresh projects when screen is shown"""
         super().showEvent(event)

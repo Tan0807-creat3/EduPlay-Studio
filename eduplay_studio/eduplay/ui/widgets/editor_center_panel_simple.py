@@ -8,11 +8,13 @@ import os
 import sys
 
 from eduplay.ui.widgets.custom_dropdown import FlatDropdown
+from eduplay.ui.widgets.math_inline import MathTextEdit
+from eduplay.ui.widgets.editor_center_panel import MathToolbar
 
 # Add the project root to Python path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
 
-class IndentTextEdit(QTextEdit):
+class IndentTextEdit(MathTextEdit):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         try:
@@ -67,6 +69,49 @@ class EditorCenterPanel(QWidget):
         except Exception:
             pass
         return fallback.format(**kwargs) if kwargs else fallback
+
+    def _make_math_toolbar_row(self, editor):
+        """∑ dropdown that writes formulas straight into ``editor``."""
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.setSpacing(4)
+        toolbar = MathToolbar(row, compact=True)
+        toolbar.structure_requested.connect(
+            lambda kind, ed=editor: self._insert_math_structure(ed, kind)
+        )
+        toolbar.insert_requested.connect(
+            lambda text, ed=editor: self._insert_math_text(ed, text)
+        )
+        row_layout.addWidget(toolbar)
+        row_layout.addStretch(1)
+        return row
+
+    def _insert_math_structure(self, editor, kind=""):
+        if editor is None:
+            return
+        try:
+            editor.setFocus()
+            if hasattr(editor, "insert_formula"):
+                editor.insert_formula("", kind=str(kind or ""))
+            else:
+                cursor = editor.textCursor()
+                cursor.insertText("")
+                editor.setTextCursor(cursor)
+        except Exception:
+            pass
+
+    def _insert_math_text(self, editor, text):
+        if not text or editor is None:
+            return
+        try:
+            editor.setFocus()
+            if hasattr(editor, "insert_math"):
+                editor.insert_math(str(text))
+            else:
+                editor.insertPlainText(str(text))
+        except Exception:
+            pass
 
     def _set_correct_preview(self, text: str) -> None:
         try:
@@ -286,7 +331,7 @@ class EditorCenterPanel(QWidget):
         self.question_label.setStyleSheet("font-weight: bold;")
         question_layout.addWidget(self.question_label)
         
-        class IndentTextEdit(QTextEdit):
+        class IndentTextEdit(MathTextEdit):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
                 try:
@@ -324,6 +369,7 @@ class EditorCenterPanel(QWidget):
             self.question_text.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         except Exception:
             pass
+        question_layout.addWidget(self._make_math_toolbar_row(self.question_text))
         question_layout.addWidget(self.question_text)
         layout.addWidget(question_group)
         self.question_group = question_group
@@ -427,6 +473,7 @@ class EditorCenterPanel(QWidget):
         self.explanation_text = IndentTextEdit()
         self.explanation_text.setStyleSheet(self.question_text.styleSheet())
         self.explanation_text.setMaximumHeight(100)
+        explanation_layout.addWidget(self._make_math_toolbar_row(self.explanation_text))
         explanation_layout.addWidget(self.explanation_text)
         layout.addWidget(explanation_group)
         self.explanation_group = explanation_group
@@ -505,6 +552,7 @@ class EditorCenterPanel(QWidget):
             self.options_text.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         except Exception:
             pass
+        layout.addWidget(self._make_math_toolbar_row(self.options_text))
         layout.addWidget(self.options_text)
         
         correct_layout = QHBoxLayout()
@@ -560,13 +608,14 @@ class EditorCenterPanel(QWidget):
         self.answers_label.setStyleSheet("font-weight: bold;")
         layout.addWidget(self.answers_label)
         
-        self.fill_blank_answers = QTextEdit()
+        self.fill_blank_answers = MathTextEdit(min_height=80, auto_height=False)
         self.fill_blank_answers.setStyleSheet(self.options_text.styleSheet())
         try:
             self.fill_blank_answers.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         except Exception:
             pass
         self.fill_blank_answers.textChanged.connect(self.on_text_changed)
+        layout.addWidget(self._make_math_toolbar_row(self.fill_blank_answers))
         layout.addWidget(self.fill_blank_answers)
         
         self.case_sensitive = QCheckBox("")
@@ -614,13 +663,14 @@ class EditorCenterPanel(QWidget):
         self.pairs_label.setStyleSheet("font-weight: bold;")
         layout.addWidget(self.pairs_label)
         
-        self.matching_pairs = QTextEdit()
+        self.matching_pairs = MathTextEdit(min_height=80, auto_height=False)
         self.matching_pairs.setStyleSheet(self.options_text.styleSheet())
         try:
             self.matching_pairs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         except Exception:
             pass
         self.matching_pairs.textChanged.connect(self.on_text_changed)
+        layout.addWidget(self._make_math_toolbar_row(self.matching_pairs))
         layout.addWidget(self.matching_pairs)
         layout.addStretch()
         
@@ -716,13 +766,14 @@ class EditorCenterPanel(QWidget):
         self.rubric_label.setStyleSheet("font-weight: bold;")
         layout.addWidget(self.rubric_label)
         
-        self.essay_rubric = QTextEdit()
+        self.essay_rubric = MathTextEdit(min_height=80, auto_height=False)
         self.essay_rubric.setStyleSheet(self.options_text.styleSheet())
         try:
             self.essay_rubric.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         except Exception:
             pass
         self.essay_rubric.textChanged.connect(self.on_text_changed)
+        layout.addWidget(self._make_math_toolbar_row(self.essay_rubric))
         layout.addWidget(self.essay_rubric)
         layout.addStretch()
         
@@ -822,8 +873,8 @@ class EditorCenterPanel(QWidget):
                     self.question_title.setText(f"{prefix} {index + 1}" if index >= 0 else prefix)
                 except Exception:
                     self.question_title.setText(f"Question {index + 1}" if index >= 0 else "Question")
-                self.question_text.setPlainText(question_data.get('question', ''))
-                self.explanation_text.setPlainText(question_data.get('explanation', ''))
+                self.question_text.set_text(question_data.get('question', ''))
+                self.explanation_text.set_text(question_data.get('explanation', ''))
                 try:
                     self.image_path.setText(question_data.get('image','') or '')
                     self.audio_path.setText(question_data.get('audio','') or '')
@@ -916,7 +967,7 @@ class EditorCenterPanel(QWidget):
                 pass
             # Extract text from options dictionary
             options_text = [opt.get('text', '') if isinstance(opt, dict) else str(opt) for opt in options]
-            self.options_text.setPlainText('\n'.join(options_text))
+            self.options_text.set_text('\n'.join(options_text))
             correct = question_data.get('correct_answer', 0)
             try:
                 if isinstance(correct, str):
@@ -963,7 +1014,7 @@ class EditorCenterPanel(QWidget):
         elif q_type == 'fill_blank':
             self.fill_blank_ui.show()
             answers = question_data.get('correct_answers', [])
-            self.fill_blank_answers.setPlainText('\n'.join(answers))
+            self.fill_blank_answers.set_text('\n'.join(answers))
             case_sensitive = question_data.get('case_sensitive', False)
             self.case_sensitive.setChecked(case_sensitive)
             
@@ -973,7 +1024,7 @@ class EditorCenterPanel(QWidget):
             pairs_text = []
             for pair in pairs:
                 pairs_text.append(f"{pair.get('left', '')}={pair.get('right', '')}")
-            self.matching_pairs.setPlainText('\n'.join(pairs_text))
+            self.matching_pairs.set_text('\n'.join(pairs_text))
             
         elif q_type == 'short_answer':
             self.short_answer_ui.show()
@@ -987,7 +1038,7 @@ class EditorCenterPanel(QWidget):
             max_points = question_data.get('max_points', 10)
             self.essay_max_points.setValue(max_points)
             rubric = question_data.get('rubric', '')
-            self.essay_rubric.setPlainText(rubric)
+            self.essay_rubric.set_text(rubric)
         
     def on_question_type_changed(self, index):
         # Use user data from FlatDropdown
@@ -1008,8 +1059,8 @@ class EditorCenterPanel(QWidget):
         if not self.current_question:
             return
         # Update basic fields
-        self.current_question['question'] = self.question_text.toPlainText()
-        self.current_question['explanation'] = self.explanation_text.toPlainText()
+        self.current_question['question'] = self.question_text.latex_text()
+        self.current_question['explanation'] = self.explanation_text.latex_text()
         try:
             self.current_question['image'] = self.image_path.text().strip()
             self.current_question['audio'] = self.audio_path.text().strip()
@@ -1018,7 +1069,7 @@ class EditorCenterPanel(QWidget):
         # Update type-specific fields
         q_type = self.current_question.get('type', 'multiple_choice')
         if q_type == 'multiple_choice':
-            options_text = self.options_text.toPlainText().strip()
+            options_text = self.options_text.latex_text().strip()
             options_lines = [line.strip() for line in options_text.split('\n') if line.strip()] if options_text else []
             # Convert to dictionary format for consistency
             options = [{"text": line, "correct": False} for line in options_lines]
@@ -1050,12 +1101,12 @@ class EditorCenterPanel(QWidget):
             except Exception:
                 self.current_question['correct_answer'] = True
         elif q_type == 'fill_blank':
-            answers_text = self.fill_blank_answers.toPlainText().strip()
+            answers_text = self.fill_blank_answers.latex_text().strip()
             answers = [line.strip() for line in answers_text.split('\n') if line.strip()] if answers_text else []
             self.current_question['correct_answers'] = answers
             self.current_question['case_sensitive'] = self.case_sensitive.isChecked()
         elif q_type == 'matching':
-            pairs_text = self.matching_pairs.toPlainText().strip()
+            pairs_text = self.matching_pairs.latex_text().strip()
             pairs = []
             if pairs_text:
                 for line in pairs_text.split('\n'):
@@ -1069,13 +1120,43 @@ class EditorCenterPanel(QWidget):
             self.current_question['keywords'] = [kw.strip() for kw in keywords_text.split(',') if kw.strip()] if keywords_text else []
         elif q_type == 'essay':
             self.current_question['max_points'] = self.essay_max_points.value()
-            self.current_question['rubric'] = self.essay_rubric.toPlainText().strip()
+            self.current_question['rubric'] = self.essay_rubric.latex_text().strip()
         # Emit update for right panel hot reload
         self.current_question['time_limit'] = int(self.question_time_slider.value())
         self.question_updated.emit({'action': 'save', 'question': self.current_question})
             
     def delete_current_question(self):
-        """Delete the current question"""
+        """Delete the current question - có xác nhận để tránh xóa nhầm"""
+        if not self.current_question:
+            return
+        try:
+            from PySide6.QtWidgets import QMessageBox
+            from eduplay.core.i18n import I18n
+            from eduplay.core.settings_manager import SettingsManager
+            try:
+                lang = SettingsManager().get_language() or "en"
+            except Exception:
+                lang = "en"
+            try:
+                title = I18n.t("editor.left.delete_confirm_title", lang)
+            except Exception:
+                title = "Xác nhận xóa" if str(lang).lower().startswith("vi") else "Confirm delete"
+            qtext = ""
+            try:
+                qtext = str(self.current_question.get("question") or "").strip()
+            except Exception:
+                qtext = ""
+            preview = (qtext[:120] + "...") if len(qtext) > 120 else qtext
+            try:
+                template = I18n.t("editor.left.delete_confirm_message", lang)
+            except Exception:
+                template = "Bạn có chắc muốn xóa câu hỏi này?\n\n{question}" if str(lang).lower().startswith("vi") else "Are you sure you want to delete this question?\n\n{question}"
+            message = template.format(question=preview or ("Câu hỏi đang chọn" if str(lang).lower().startswith("vi") else "Selected question"))
+            from eduplay.ui.widgets.confirm_dialog import ask_confirm
+            if not ask_confirm(self, title, message, lang):
+                return
+        except Exception:
+            pass
         if self.current_question:
             payload = {
                 'action': 'delete',
@@ -1099,8 +1180,8 @@ class EditorCenterPanel(QWidget):
         """Save the current question"""
         if self.current_question:
             # Update basic fields
-            self.current_question['question'] = self.question_text.toPlainText()
-            self.current_question['explanation'] = self.explanation_text.toPlainText()
+            self.current_question['question'] = self.question_text.latex_text()
+            self.current_question['explanation'] = self.explanation_text.latex_text()
             try:
                 self.current_question['image'] = self.image_path.text().strip()
                 self.current_question['audio'] = self.audio_path.text().strip()
@@ -1112,7 +1193,7 @@ class EditorCenterPanel(QWidget):
             
             if q_type == 'multiple_choice':
                 # Parse options
-                options_text = self.options_text.toPlainText().strip()
+                options_text = self.options_text.latex_text().strip()
                 if options_text:
                     options_lines = [line.strip() for line in options_text.split('\n') if line.strip()]
                     # Convert to dictionary format for consistency
@@ -1134,7 +1215,7 @@ class EditorCenterPanel(QWidget):
                 
             elif q_type == 'fill_blank':
                 # Parse acceptable answers
-                answers_text = self.fill_blank_answers.toPlainText().strip()
+                answers_text = self.fill_blank_answers.latex_text().strip()
                 if answers_text:
                     answers = [line.strip() for line in answers_text.split('\n') if line.strip()]
                     self.current_question['correct_answers'] = answers
@@ -1143,7 +1224,7 @@ class EditorCenterPanel(QWidget):
                 
             elif q_type == 'matching':
                 # Parse matching pairs
-                pairs_text = self.matching_pairs.toPlainText().strip()
+                pairs_text = self.matching_pairs.latex_text().strip()
                 pairs = []
                 if pairs_text:
                     for line in pairs_text.split('\n'):
@@ -1166,7 +1247,7 @@ class EditorCenterPanel(QWidget):
                     
             elif q_type == 'essay':
                 self.current_question['max_points'] = self.essay_max_points.value()
-                self.current_question['rubric'] = self.essay_rubric.toPlainText().strip()
+                self.current_question['rubric'] = self.essay_rubric.latex_text().strip()
             
             self.question_updated.emit({'action': 'save', 'question': self.current_question})
 

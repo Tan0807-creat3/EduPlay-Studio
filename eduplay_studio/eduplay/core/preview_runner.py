@@ -242,7 +242,7 @@ def _run_qt_preview(uri: str, title: str) -> bool:
             return
         ready_state["printed"] = True
         try:
-            pass
+            print("EDUPLAY_PREVIEW_READY", flush=True)
         except Exception:
             pass
         # Hiện cửa sổ 1 lần duy nhất khi game sẵn sàng — hết chớp 2 lần
@@ -351,6 +351,7 @@ def _run_edge_preview(uri: str, title: str) -> bool:
     try:
         import webview
     except Exception as e:
+        print("pywebview is not installed:", e)
         return False
     _set_edge_browser_args()
 
@@ -359,7 +360,7 @@ def _run_edge_preview(uri: str, title: str) -> bool:
 
     def _ready():
         try:
-            pass
+            print("EDUPLAY_PREVIEW_READY", flush=True)
         except Exception:
             pass
 
@@ -380,6 +381,7 @@ def _run_edge_preview(uri: str, title: str) -> bool:
     try:
         webview.start(_ready, gui="edgechromium", debug=False)
     except Exception as e:
+        print("Edge preview failed:", e)
         return False
     return True
 
@@ -389,6 +391,7 @@ def main():
     if argv and argv[0] == "--preview-runner":
         argv = argv[1:]
     if len(argv) < 1:
+        print("Usage: python -m eduplay.core.preview_runner <file_or_url> [title]")
         sys.exit(1)
     uri = argv[0]
     title = argv[1] if len(argv) > 1 else "EduPlay Preview"
@@ -399,15 +402,16 @@ def main():
         if _run_edge_preview(uri, title):
             return
     except Exception as e:
-        pass
+        print("Edge preview failed:", e)
 
     # Fallback: Qt WebEngine
     try:
         if _run_qt_preview(uri, title):
             return
     except Exception as e:
-        pass
+        print("Qt preview fallback failed:", e)
 
+    print("All preview backends failed.")
     sys.exit(3)
 
 if __name__ == "__main__":

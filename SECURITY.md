@@ -10,9 +10,10 @@ This document explains how to report security vulnerabilities related to EduPlay
 ## Secret management
 
 - Do not commit API keys or tokens into the repository.
-- EduPlay Studio can talk to its own AI gateway (OpenAI-compatible).
-  The code is not made public for security reasons. Optional fallback AI
-  providers are built into `eduplay/core/ai_service.py`.
+- EduPlay Studio talks to its own AI gateway (OpenAI-compatible, deployed on
+  Render at `https://eduplay-ai.onrender.com`) and registers the device automatically — **no API key is required
+  to run the app**. Optional fallback AI providers are built into
+  `eduplay/core/ai_service.py`.
 - Optional user-entered keys (OpenAI / Gemini, in *Cài đặt → AI*) are stored
   locally in `Documents\EduPlay\Settings`. Device tokens live in
   `ai_proxy_token.txt` there.

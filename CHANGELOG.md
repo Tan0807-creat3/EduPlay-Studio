@@ -42,6 +42,28 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Uninstaller dialog had overlapping text (TLabel AutoSize + WordWrap).
 - Machine hangs when building the MSI (Git Bash `find` in PATH); the MSI is
   now self-contained (EmbedCab).
+- **AI chat (Edubot) leaked raw JSON** — occasionally the assistant printed
+  the create-project payload (e.g. `{"name":"…","game_type":"…"}`) as a chat
+  bubble. Both single-line and multi-line payloads (including trailing
+  commas) are now detected and suppressed; the actual command still runs.
+- **AI chat input overflow** — when typing several lines, the text box grew
+  taller than its frame and spilled outside it; height is now synced back to
+  the frame and re-measured after layout.
+- **Project name parsing** — “tạo dự án mới tên Đa thức thuộc thể loại game
+  AI là triệu phú” no longer names the project the whole sentence; the name
+  is cut at genre markers and the game type (“triệu phú” → quiz_millionaire,
+  “câu cá” → fishing) is recognized from the request.
+- **Formula editor stability (Word-like)** — normalized AI input such as
+  `x^(-2)`, `\frac(a)(b)`, `x^2` and empty groups (`x^{}`) to valid LaTeX;
+  fixed an early-return that skipped syntax fixes for plain-ASCII text; the
+  in-document formula registry is no longer wiped on every keystroke (the
+  ghost-sweep now scans real image fragments), so clicking **Σ** always opens
+  the inline editor; an empty formula shows a dashed placeholder box instead
+  of a broken-image icon; selecting text or placing the caret right after a
+  math-like run (e.g. `4/(x-1)`) converts it into a formula — like Word.
+- **“Ai là triệu phú” game** — answer options now render math formulas
+  (KaTeX) instead of showing raw LaTeX text; only the question was rendered
+  before.
 
 ## [1.0.0] — Official release · 2026-11-21
 

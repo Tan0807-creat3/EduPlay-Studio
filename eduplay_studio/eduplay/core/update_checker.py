@@ -93,7 +93,7 @@ class UpdateChecker(QObject):
         try:
             # Inform console that a check is starting
             try:
-                pass
+                print("Đang kiểm tra cập nhật...")
             except Exception:
                 pass
             logger.debug("Checking for updates: current=%s", self.current_version)
@@ -159,6 +159,10 @@ class UpdateChecker(QObject):
         t = threading.Thread(target=self._do_download, args=(url, filename), daemon=True)
         t.start()
 
+    def cancel_download(self) -> None:
+        """Signal that an in-progress download should be cancelled."""
+        logger.info("Download cancellation requested")
+        self._cancel_event.set()
 
     def _do_download(self, url: str, filename: Optional[str]) -> None:
         tmp_path = None

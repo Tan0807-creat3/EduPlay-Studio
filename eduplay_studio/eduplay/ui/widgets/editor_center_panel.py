@@ -1653,7 +1653,7 @@ class EditorCenterPanel(QWidget):
         
         # Question text
         layout.addWidget(QLabel(self._t("editor.center.question_label", "Question:")))
-        self.question_text = MathTextEdit(min_height=120, auto_height=False)
+        self.question_text = MathTextEdit(min_height=120, max_height=560, auto_height=True)
         self._question_placeholder_default = self._t("editor.center.question_placeholder", "Enter your question here...")
         if not self._question_placeholder_default or self._question_placeholder_default == "editor.center.question_placeholder":
             self._question_placeholder_default = "Enter your question here..."
@@ -1754,7 +1754,7 @@ class EditorCenterPanel(QWidget):
         """Create explanation editor group and keep it at the bottom"""
         group = QGroupBox(self._t("editor.center.explanation", "Explanation (optional):"))
         layout = QVBoxLayout()
-        self.explanation_text = MathTextEdit(min_height=100, auto_height=False)
+        self.explanation_text = MathTextEdit(min_height=100, max_height=420, auto_height=True)
         self.explanation_text.setPlaceholderText(self._t("editor.center.explanation_placeholder", "Provide explanation or feedback for this question..."))
         self.explanation_text.setMinimumHeight(100)
         self.explanation_text.setLineWrapMode(QTextEdit.WidgetWidth)

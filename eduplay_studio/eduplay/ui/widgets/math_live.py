@@ -122,6 +122,7 @@ def symbols_to_latex(text: str) -> str:
     return "".join(SYMBOLS.get(ch, ch) for ch in str(text or ""))
 
 
+
 def sanitize_latex(value: str) -> str:
     """Turn MathLive's internal LaTeX into LaTeX KaTeX understands."""
     text = str(value or "")
@@ -129,6 +130,9 @@ def sanitize_latex(value: str) -> str:
     # which leaves ``{}`` behind - exactly what KaTeX expects).
     text = text.replace(r"\placeholder{}", "")
     text = _PLACEHOLDER_RE.sub("", text)
+    # Fix 2026-12-15: mũ/chỉ số rỗng (x^{} sau khi bỏ placeholder) render
+    # thành ô trống lơ lửng — bỏ hẳn dấu ^/_ rỗng.
+    text = re.sub(r"[\^_]\{\s*}", "", text)
     return text.strip()
 
 

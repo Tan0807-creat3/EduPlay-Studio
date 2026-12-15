@@ -8,6 +8,7 @@ warnings.filterwarnings("ignore", category=SyntaxWarning)
 import json
 import shutil
 import threading
+import zipfile
 import base64
 import hashlib
 import mimetypes
@@ -205,6 +206,11 @@ class ExportService:
             return buckets[0]
         return ""
 
+    def _firebase_storage_download_url(self, bucket_name: str, object_name: str, token: str) -> str:
+        return (
+            f"https://firebasestorage.googleapis.com/v0/b/{bucket_name}/o/"
+            f"{quote(str(object_name or ''), safe='')}?alt=media&token={quote(str(token or ''), safe='')}"
+        )
 
     def _safe_json_dumps(self, data) -> str:
         try:
@@ -284,6 +290,7 @@ class ExportService:
                     return f"data:{mime_type};base64,{base64_data}"
                 return f"data:application/octet-stream;base64,{base64_data}"
         except Exception as e:
+            print(f"Error converting file to Base64: {e}")
             return ""
 
     def _inject_favicon(self, html: str) -> str:
@@ -357,6 +364,8 @@ class ExportService:
                 pass
             return None
 
+        def _resolve_user_file_exists(raw) -> bool:
+            return _resolve_user_file_path(raw) is not None
 
         # Process questions for media references
         if 'questions' in bundled_data:
@@ -594,7 +603,7 @@ class ExportService:
                 elif os.path.exists(sp):
                     f['sprite_base64'] = self._file_to_base64(sp)
                 else:
-                    pass
+                    print(f"Warning: Fish sprite not found: {sprite_path}")
             
             # Resolve and bundle wrong sprite (skeleton)
             if wrong_path:
@@ -604,7 +613,7 @@ class ExportService:
                 elif os.path.exists(wp):
                     f['wrong_sprite_base64'] = self._file_to_base64(wp)
                 else:
-                    pass
+                    print(f"Warning: Wrong fish sprite not found: {wrong_path}")
             
             # Resolve and bundle sound
             if sound_path:
@@ -614,7 +623,7 @@ class ExportService:
                 elif os.path.exists(sd):
                     f['sound_base64'] = self._file_to_base64(sd)
                 else:
-                    pass
+                    print(f"Warning: Fish sound not found: {sound_path}")
             
             bundled_fish_objects.append(f)
         
@@ -650,7 +659,7 @@ class ExportService:
                 try:
                     import os as _os
                     if _os.environ.get('EDUPLAY_VERBOSE_AUDIO', '') == '1':
-                        pass
+                        print(f"Warning: Sound file not found: {p}")
                 except Exception:
                     pass
                 # Compatibility mapping for legacy Millionaire paths (Who-wants-to-be-a-millionaire)
@@ -710,7 +719,8 @@ class ExportService:
                 if b64:
                     game_config['background_image_base64'] = b64
             else:
-                pass
+                print(f"Warning: Background image not found: {bg_image}")
+
 
 
         # Bundle fishing environment assets — only for fishing games (heavy 15+ MB base64, skip for preview)
@@ -859,9 +869,45 @@ class ExportService:
     def _get_publish_device_id(self) -> str:
         """ID on dinh cua may dung de nhan dien chu so huu link publish.
 
-        The code is not made public for security reasons.
+        Cung thuat toan voi AIService._device_id (node + user + mac hash) de
+        moi may co 1 id on dinh, khong doi giua cac lan mo app.
         """
-        return ""
+        try:
+            cached = getattr(self, "_publish_device_id_cache", "")
+            if cached:
+                return str(cached)
+        except Exception:
+            pass
+        try:
+            import getpass as _getpass
+            import platform as _platform
+
+            try:
+                node = str(_platform.node() or "").strip()
+            except Exception:
+                node = ""
+            try:
+                user = str(_getpass.getuser() or "").strip()
+            except Exception:
+                user = ""
+            try:
+                mac = str(uuid.getnode() or "").strip()
+            except Exception:
+                mac = ""
+            raw = (node + "|" + user + "|" + mac).encode("utf-8", errors="ignore")
+            did = "dev_" + hashlib.sha256(raw).hexdigest()[:32]
+        except Exception:
+            did = ""
+        if not did:
+            try:
+                did = "dev_" + uuid.uuid4().hex[:32]
+            except Exception:
+                did = "dev_unknown"
+        try:
+            self._publish_device_id_cache = did
+        except Exception:
+            pass
+        return did
 
     def _get_publish_device_name(self) -> str:
         """Ten than thien cua may (user dat trong Settings) de hien kem owner."""
@@ -1623,6 +1669,7 @@ class ExportService:
                 import firebase_admin
                 from firebase_admin import credentials, db
 
+                print(f"[FIREBASE] Service account loaded: {bool(service_account_b64)}, length: {len(service_account_b64) if service_account_b64 else 0}")
                 if service_account_b64:
                     cred = credentials.Certificate(service_account_info)
                     try:
@@ -1695,6 +1742,7 @@ class ExportService:
                     })
                     return result
             except Exception as e_admin:
+                print(f"[FIREBASE] Admin SDK failed: {e_admin}")
                 try:
                     _admin_msg = str(e_admin)
                     if "invalid_grant" in _admin_msg.lower():
@@ -1713,6 +1761,7 @@ class ExportService:
                 if service_account_b64:
                     return result
 
+            print(f"[FIREBASE] Using REST API fallback...")
             base = database_url.rstrip('/')
             try:
                 headers = {"Content-Type": "application/json; charset=utf-8"}
@@ -1823,6 +1872,7 @@ class ExportService:
                     pass
             return result
         except Exception as e:
+            print(f"Publish to Firebase error: {e}")
             try:
                 result["error"] = str(e)
             except Exception:
@@ -2685,6 +2735,7 @@ class ExportService:
                 self._last_export_error = str(e)
             except Exception:
                 pass
+            print(f"Error exporting to HTML: {e}")
             return False
             if not single_file:
                 self._create_run_script(output_path)
@@ -2693,6 +2744,7 @@ class ExportService:
             return True
             
         except Exception as e:
+            print(f"Error exporting to HTML: {e}")
             return False
     
     def export_to_native(self, project_data: Dict, output_dir: str, platform: str = "windows") -> bool:
@@ -2746,6 +2798,7 @@ class ExportService:
             return True
             
         except Exception as e:
+            print(f"Error exporting to native: {e}")
             return False
 
     def export_to_exe(self, project_data: Dict, output_dir: str) -> bool:
@@ -2818,10 +2871,11 @@ pause
                 ]
                 subprocess.run(cmd, cwd=str(output_path), check=True)
             except Exception as build_err:
-                pass
+                print(f"Auto-build EXE skipped or failed: {build_err}")
 
             return True
         except Exception as e:
+            print(f"Error exporting to EXE: {e}")
             return False
     
     def _generate_html_content(self, project_data: Dict) -> str:
@@ -2835,6 +2889,23 @@ pause
             cfg_gt = ''
         
         # Kiểm tra xem có phải fishing game không - sử dụng logic mạnh hơn
+        def looks_like_fishing_config(cfg_dict):
+            try:
+                if not isinstance(cfg_dict, dict):
+                    return False
+                if isinstance(cfg_dict.get("fish_objects"), list) and len(cfg_dict.get("fish_objects") or []) > 0:
+                    return True
+                if isinstance(cfg_dict.get("fishing_settings"), dict) and len(cfg_dict.get("fishing_settings") or {}) > 0:
+                    return True
+                if isinstance(cfg_dict.get("fish_count"), (int, float)) or isinstance(cfg_dict.get("base_speed"), (int, float)):
+                    return True
+                if isinstance(cfg_dict.get("fish_speed"), (int, float)):
+                    return True
+                if cfg_dict.get("score_per_fish") is not None:
+                    return True
+                return False
+            except Exception:
+                return False
         
         # Nhận diện fishing game với logic mạnh hơn
         force_variant = str(project_data.get('force_variant') or '').lower()
@@ -3038,6 +3109,58 @@ pause
             normalized.append(normalized_question)
         return normalized
 
+    def _ensure_feedback_sound_pools(self, game_config: Dict) -> Dict:
+        try:
+            gc = dict(game_config or {})
+        except Exception:
+            gc = {}
+        try:
+            sound_dir = self.assets_dir / 'sound'
+
+            def _bundle_feedback_pool(entries):
+                bundled = []
+                for filename, text in entries:
+                    fp = sound_dir / filename
+                    if not fp.exists():
+                        continue
+                    try:
+                        bundled.append({
+                            'src': self._file_to_base64(str(fp)),
+                            'text': text,
+                        })
+                    except Exception:
+                        continue
+                return bundled
+
+            existing_pools = gc.get('feedback_sound_pools') if isinstance(gc.get('feedback_sound_pools'), dict) else {}
+            correct_pool = list(existing_pools.get('correct') or [])
+            wrong_pool = list(existing_pools.get('wrong') or [])
+            if not correct_pool:
+                correct_pool = _bundle_feedback_pool([
+                    ('Well_done!.wav', 'Well done!'),
+                    ('Correct!.wav', 'Correct!'),
+                    ('Good_job!.wav', 'Good job!'),
+                    ('Great!.wav', 'Great!'),
+                ])
+            if not wrong_pool:
+                wrong_pool = _bundle_feedback_pool([
+                    ('Keep_learning!.wav', 'Keep learning!'),
+                    ('Keep_trying!.wav', 'Keep trying!'),
+                    ('Keep_going!.wav', 'Keep going!'),
+                    ('Good_try!.wav', 'Good try!'),
+                ])
+            if correct_pool or wrong_pool:
+                gc['feedback_sound_pools'] = {
+                    'correct': correct_pool,
+                    'wrong': wrong_pool,
+                }
+                if correct_pool and not gc.get('correct_sound_base64'):
+                    gc['correct_sound_base64'] = correct_pool[0].get('src')
+                if wrong_pool and not gc.get('wrong_sound_base64'):
+                    gc['wrong_sound_base64'] = wrong_pool[0].get('src')
+        except Exception:
+            pass
+        return gc
 
     def _without_feedback_sound_pools(self, game_config: Dict) -> Dict:
         try:
@@ -3397,8 +3520,189 @@ window.$=$;window.jQuery=$;
             return True
         
         except Exception as e:
+            print(f"Error exporting Millionaire single file: {e}")
             return False
 
+    def _export_millionaire_packed(self, project_data: Dict, html_file: Path, css_file: Path, js_file: Path) -> bool:
+        try:
+            base_dir = self.assets_dir / 'millionaire'
+            # Load millionaire index.html with decryption if bundled
+            try:
+                html = load_asset_text('assets_bundle/millionaire/index.html')
+            except FileNotFoundError:
+                print('Millionaire index.html missing')
+                return False
+            # Remove external CSS links
+            extern_css = [
+                'https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css',
+                'https://use.fontawesome.com/releases/v5.2.0/css/all.css',
+                'https://cdn.rawgit.com/konpa/devicon/df6431e323547add1b4cf45992913f15286456d3/devicon.min.css',
+                'https://fonts.googleapis.com/css?family=Roboto',
+                'https://cdnjs.cloudflare.com/ajax/libs/timecircles/1.5.3/TimeCircles.min.css'
+            ]
+            for url in extern_css:
+                html = html.replace(f'<link rel="stylesheet" href="{url}">', '')
+                html = html.replace(f'<link href="{url}" rel="stylesheet">', '')
+            # Build bundled CSS from local files, rewriting url(...) to data URIs
+            import re, mimetypes, base64
+            def to_data_uri(path: Path) -> str:
+                mime, _ = mimetypes.guess_type(path.name)
+                if not mime:
+                    ext = path.suffix.lower()
+                    if ext in ['.png']: mime='image/png'
+                    elif ext in ['.jpg','.jpeg']: mime='image/jpeg'
+                    else: mime='application/octet-stream'
+                data = base64.b64encode(path.read_bytes()).decode('ascii')
+                return f'data:{mime};base64,{data}'
+            def rewrite_css_urls(css_text: str) -> str:
+                def repl(m):
+                    raw = m.group(1).strip().strip('"').strip("'")
+                    if raw.startswith('http://') or raw.startswith('https://'):
+                        return 'url()'
+                    rp = raw.lstrip('./')
+                    pth = (base_dir / rp).resolve()
+                    if pth.exists():
+                        return 'url(' + to_data_uri(pth) + ')'
+                    return 'url()'
+                return re.sub(r'url\(\s*([^\)]+)\s*\)', repl, css_text)
+            css_bundle = ''
+            for css_name in ['css/styles.css','css/mobile.css']:
+                try:
+                    css = load_asset_text(f'assets_bundle/millionaire/{css_name}')
+                    css_bundle += rewrite_css_urls(css) + '\n'
+                except FileNotFoundError:
+                    pass
+            css_bundle += """
+.progressBar{background:#020617 !important;border:1px solid rgba(227,171,40,0.75) !important;border-radius:10px !important;overflow:hidden !important;}
+.progressLevel{background:#E3AB28 !important;min-height:24px !important;border-radius:9px !important;}
+.progressLevel:after{content:"" !important;position:absolute !important;left:50% !important;top:0px !important;transform:translate(-50%,-50%) !important;width:14px !important;height:14px !important;border-radius:50% !important;background:#E3AB28 !important;border:2px solid #020617 !important;}
+"""
+            css_file.parent.mkdir(parents=True, exist_ok=True)
+            css_file.write_text(css_bundle, encoding='utf-8')
+            # Remove local CSS tags and insert bundled one
+            for css_name in ['css/styles.css','css/mobile.css']:
+                html = html.replace(f'<link rel="stylesheet" href="{css_name}">', '')
+                html = html.replace(f'<link href="{css_name}" rel="stylesheet">', '')
+            html = html.replace('</head>', f'<link rel="stylesheet" href="{css_file.name}"></head>')
+            # Build bundled JS: include stub for jQuery/TimeCircles then local scripts
+            stub_js = (
+                "(function(){\n"+
+                "var $ = function(sel){\n"+
+                " if (typeof sel==='function'){if(document.readyState!=='loading'){sel();}else{document.addEventListener('DOMContentLoaded', sel);} return {els:[document], on:function(){return this;}, one:function(){return this;}, fadeIn:function(){return this;}, fadeOut:function(){return this;}, html:function(){return this;}, text:function(){return this;}, animateNumber:function(){return this;}, TimeCircles:function(){return {stop:function(){},restart:function(){},addListener:function(){},getTime:function(){return 60;}}} };}\n"+
+                " var els = Array.prototype.slice.call(document.querySelectorAll(String(sel||'')));\n"+
+                " return { els: els,\n"+
+                "  on:function(evt,fn){els.forEach(function(e){e.addEventListener(evt,fn);});return this;},\n"+
+                "  one:function(evt,fn){els.forEach(function(e){function once(ev){fn.call(e,ev);e.removeEventListener(evt,once);}e.addEventListener(evt,once);}return this;},\n"+
+                "  fadeIn:function(){els.forEach(function(e){e.style.display='';});return this;},\n"+
+                "  fadeOut:function(){els.forEach(function(e){e.style.display='none';});return this;},\n"+
+                "  stop:function(){return this;},\n"+
+                "  html:function(v){if(v!==undefined){els.forEach(function(e){e.innerHTML=v;});return this;}return els[0]?els[0].innerHTML:'';},\n"+
+                "  text:function(v){if(v!==undefined){els.forEach(function(e){e.textContent=v;});return this;}return els[0]?els[0].textContent:'';},\n"+
+                "  animate:function(props,dur){els.forEach(function(e){ for(var k in (props||{})){ try{ e.style[k]=String(props[k]); }catch(ex){} } }); return this;},\n"+
+                "  animateNumber:function(opts){var t=els[0];if(!t)return this;if(opts&&typeof opts.numberStep==='function'){opts.numberStep(opts.number,{elem:t});}else{t.textContent=String((opts&&opts.number)||'');}return this;},\n"+
+                "  TimeCircles:function(){var el=els[0];if(!el)return {stop:function(){},restart:function(){},addListener:function(){},getTime:function(){return 60;}}; if(!el.__tc){(function(){var time=parseInt(el.getAttribute('data-timer')||'60',10);var interval=null;var listeners=[]; el.__tc={ stop:function(){if(interval){clearInterval(interval);interval=null;}}, restart:function(){if(interval){clearInterval(interval);} time=parseInt(el.getAttribute('data-timer')||'60',10); interval=setInterval(function(){time--;listeners.forEach(function(cb){try{cb();}catch(e){});},1000);}, addListener:function(cb){listeners.push(cb);}, getTime:function(){return time;} };})();} return el.__tc;}\n"+
+                " };\n"+
+                "};\n"+
+                "$.fn = {}; window.$ = $; window.jQuery = $;\n"+
+                "})();\n"
+            )
+            js_bundle = stub_js
+            for js_name in ['js/sounds.js','js/app.js','js/functions.js']:
+                try:
+                    js_bundle += load_asset_text(f'assets_bundle/millionaire/{js_name}') + '\n'
+                except FileNotFoundError:
+                    pass
+            # Append lightweight handler for Exit Game button (no Firebase)
+            js_bundle += (
+                "(function(){"
+                "function bindExit(){"
+                " try{var b=document.getElementById('exitGameBtn');if(!b)return;"
+                " b.addEventListener('click',function(){"
+                "  try{var gw=document.getElementById('gameWindow');if(gw){gw.style.display='none';}}catch(e){}"
+                "  setTimeout(function(){"
+                "   try{if(typeof window.resetToHome==='function'){window.resetToHome();}else{location.reload();}}catch(e){}"
+                "  },600);"
+                " });}catch(e){}"
+                "}"
+                "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',bindExit);}else{bindExit();}"
+                "})();\n"
+            )
+            js_file.parent.mkdir(parents=True, exist_ok=True)
+            js_file.write_text(js_bundle, encoding='utf-8')
+            # Remove all JS script tags and add one bundle reference
+            import re
+            html = re.sub(r'<script[^>]+src="[^"]+"[^>]*></script>', '', html)
+            html = html.replace('</body>', f'<script src="{js_file.name}"></script></body>')
+            # Inline images/video/audio sources to data URIs
+            def to_data_uri_any(p: Path) -> str:
+                mime, _ = mimetypes.guess_type(p.name)
+                if not mime:
+                    ext = p.suffix.lower()
+                    if ext in ['.png']: mime='image/png'
+                    elif ext in ['.jpg','.jpeg']: mime='image/jpeg'
+                    elif ext in ['.mp3']: mime='audio/mpeg'
+                    elif ext in ['.mp4']: mime='video/mp4'
+                    else: mime='application/octet-stream'
+                data = base64.b64encode(p.read_bytes()).decode('ascii')
+                return f'data:{mime};base64,{data}'
+            media_targets = [
+                'images/Logo.png','images/background.png','images/backgroundGame.png','images/QuestionBox.png','images/QuestionBoxMOB.png','images/MoneyCounter.png','images/block.png','images/blockHover.png','images/blockCorrect.png','images/blockIncorrect.png','images/cross.png','images/IntroVideo.mp4'
+            ]
+            for t in media_targets:
+                p = base_dir / t
+                if p.exists():
+                    uri = to_data_uri_any(p)
+                    html = html.replace(t, uri)
+                    html = html.replace('./'+t, uri)
+            for a in ['sounds/Music/0_to_1000.mp3','sounds/Music/2000_to_32000.mp3','sounds/Music/64000.mp3','sounds/Music/125000_to_250000.mp3','sounds/Music/500000.mp3','sounds/Music/1000000.mp3','sounds/Effects/correct answer.mp3','sounds/Effects/final answer.mp3','sounds/Effects/lets play.mp3','sounds/Effects/phone a friend.mp3','sounds/Effects/wrong answer.mp3','sounds/Effects/commerical break.mp3','sounds/Effects/blast.mp3','sounds/Effects/Winner.mp3','sounds/Effects/tick-tock.mp3']:
+                p = base_dir / a
+                if p.exists():
+                    uri = to_data_uri_any(p)
+                    html = html.replace(a, uri)
+                    html = html.replace('./'+a, uri)
+            enriched_game_config = self._without_feedback_sound_pools(project_data.get('game_config', {}) or {})
+            # Bundle question images to base64 so packed mode also shows them (same as single_file)
+            try:
+                _bundled = self._bundle_media_files(dict(project_data))
+                _qs = _bundled.get('questions', []) or []
+            except Exception:
+                _qs = list(project_data.get('questions',[]) or [])
+            payload = self._safe_json_dumps({
+                'project_name': project_data.get('name','Ai Là Triệu Phú'),
+                'language': project_data.get('language','vi'),
+                'questions': _qs,
+                'game_config': enriched_game_config
+            })
+            inject_tag = f"<script id=\"game-data\" type=\"application/json\">{payload}</script>"
+            bridge_tag = (
+                "<script>(function(){try{var gd=document.getElementById('game-data');"
+                "var p=gd?JSON.parse(gd.textContent||'{}'):{};"
+                "var qs=Array.isArray(p.questions)?p.questions:[];"
+                "function map(q){var opts=q.options||q.answers||q.choices||[];"
+                "opts=Array.isArray(opts)?opts.slice(0,4):[];while(opts.length<4)opts.push('');"
+                "var ca=(q.correct_answer!==undefined&&q.correct_answer!==null)?q.correct_answer:q.correctAnswer;"
+                "var idx=0;if(typeof ca==='number'){idx=Math.max(0,Math.min(3,ca));}"
+                "else if(typeof ca==='string'){var L=['A','B','C','D'];var up=ca.toUpperCase();var li=L.indexOf(up);idx=li>=0?li:Math.max(0,opts.indexOf(ca));}"
+                "var tl=parseInt(q.time_limit||q.time||(p.game_config&&p.game_config.question_time)||60,10);"
+                "if(!isFinite(tl)||tl<=0){tl=parseInt((p.game_config&&p.game_config.question_time)||60,10);}"
+                "var qimg=(q.image_base64||q.image||''); if(qimg&&qimg.indexOf('data:')!==0&&qimg.indexOf('file:')===0){qimg='';}"
+                "return{question:(q.question||q.text||''),correct_answer:String(opts[idx]||''),incorrect_answers:opts.filter(function(o,i){return i!==idx;}).slice(0,3),time_limit:tl,explanation:(q.explanation||q.explain||q.detail||q.solution||''),image:qimg,image_base64:qimg};}"
+                "window.EDU_PROJECT=p;"
+                "window.EDU_MILLIONAIRE_MODE=String((p.game_config&&p.game_config.export_mode)||'student').toLowerCase()==='teaching'?'teaching':'student';"
+                "window.__EP_MILLIONAIRE_TEACHING=window.EDU_MILLIONAIRE_MODE==='teaching';"
+                "window.DEFAULT_QUESTION_TIME=parseInt((p.game_config&&(p.game_config.question_time||p.game_config.time_limit))||60,10);"
+                "window.EDU_QUESTIONS=qs.map(map).slice(0,15);}catch(e){}})();</script>"
+            )
+            if '<body>' in html:
+                html = html.replace('<body>', '<body>\n' + inject_tag + "\n" + bridge_tag)
+            else:
+                html = html + "\n" + inject_tag + "\n" + bridge_tag
+            html = self._inject_favicon(html)
+            html_file.write_text(html, encoding='utf-8')
+            return True
+        except Exception as e:
+            print(f"Error exporting Millionaire packed: {e}")
+            return False
 
     def _export_fishing_single_file(self, project_data: Dict, output_file: Path) -> bool:
         try:
@@ -3803,6 +4107,7 @@ window.$=$;window.jQuery=$;
             output_file.write_text(html, encoding='utf-8')
             return True
         except Exception as e:
+            print(f"Error exporting Fishing single file: {e}")
             return False
 
     def _localize_millionaire_menu(self, html: str, lang: str) -> str:
@@ -6044,8 +6349,9 @@ window.$ = $; window.jQuery = $;
                 try{ setFeedbackSoundPoolsMuted(globalMuted); }catch(e){}
                 if (audioMap.bg_question && !globalMuted) { bgm = audioMap.bg_question; bgm.currentTime = 0; bgm.play().catch(()=>{}); }
             } catch(e){}
+            
 
-
+            
             showQuestion();
             updateStats();
             initVoicesUI();
@@ -6203,6 +6509,13 @@ window.$ = $; window.jQuery = $;
                         wrap.appendChild(label);
                         optionsContainer.appendChild(wrap);
                     });
+                        // Fix 2026-12-15: game triệu phú không render công thức trong
+                        // đáp án (chỉ có question-text được render) — gọi cùng pipeline
+                        // KaTeX cho options-container sau khi dựng xong các ô đáp án.
+                        try {
+                            if (window.__EDUPLAY_WRAP_RAW_LATEX) window.__EDUPLAY_WRAP_RAW_LATEX(optionsContainer);
+                            if (window.__EDUPLAY_RENDER_FORMULAS) window.__EDUPLAY_RENDER_FORMULAS(optionsContainer);
+                        } catch(e) {}
                 } else {
                     // Simple buttons for classic quiz
                     question.options.forEach((option, index) => {
@@ -7798,6 +8111,7 @@ window.$ = $; window.jQuery = $;
         except Exception as e:
             import traceback
             error_message = f"Error generating fishing game HTML: {str(e)}\n{traceback.format_exc()}"
+            print(error_message)
             return f"""
             <!DOCTYPE html>
             <html>
@@ -8285,6 +8599,7 @@ class EduPlayGame:
             with open('game_data.json', 'r', encoding='utf-8') as f:
                 self.game_data = json.load(f)
         except FileNotFoundError:
+            print("Error: game_data.json not found!")
             self.game_data = {
                 "project_name": "EduPlay Game",
                 "questions": [],

@@ -238,9 +238,109 @@ class AssetManager:
             return True
             
         except Exception as e:
+            print(f"Error adding asset: {e}")
             return False
-
-
+    
+    def get_asset(self, asset_id: int) -> Optional[Dict]:
+        """Get asset by ID"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT id, name, path, type, category, tags, metadata, created_at, modified_at
+                FROM assets WHERE id = ?
+            ''', (asset_id,))
+            
+            row = cursor.fetchone()
+            conn.close()
+            
+            if row:
+                return {
+                    "id": row[0],
+                    "name": row[1],
+                    "path": row[2],
+                    "type": row[3],
+                    "category": row[4],
+                    "tags": json.loads(row[5]) if row[5] else [],
+                    "metadata": json.loads(row[6]) if row[6] else {},
+                    "created_at": row[7],
+                    "modified_at": row[8]
+                }
+            
+        except Exception as e:
+            print(f"Error getting asset: {e}")
+        
+        return None
+    
+    def get_assets_by_type(self, asset_type: str) -> List[Dict]:
+        """Get all assets of a specific type"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT id, name, path, type, category, tags, metadata, created_at, modified_at
+                FROM assets WHERE type = ? ORDER BY name
+            ''', (asset_type,))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            assets = []
+            for row in rows:
+                assets.append({
+                    "id": row[0],
+                    "name": row[1],
+                    "path": row[2],
+                    "type": row[3],
+                    "category": row[4],
+                    "tags": json.loads(row[5]) if row[5] else [],
+                    "metadata": json.loads(row[6]) if row[6] else {},
+                    "created_at": row[7],
+                    "modified_at": row[8]
+                })
+            
+            return assets
+            
+        except Exception as e:
+            print(f"Error getting assets by type: {e}")
+            return []
+    
+    def get_assets_by_category(self, category: str) -> List[Dict]:
+        """Get all assets in a specific category"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT id, name, path, type, category, tags, metadata, created_at, modified_at
+                FROM assets WHERE category = ? ORDER BY name
+            ''', (category,))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            assets = []
+            for row in rows:
+                assets.append({
+                    "id": row[0],
+                    "name": row[1],
+                    "path": row[2],
+                    "type": row[3],
+                    "category": row[4],
+                    "tags": json.loads(row[5]) if row[5] else [],
+                    "metadata": json.loads(row[6]) if row[6] else {},
+                    "created_at": row[7],
+                    "modified_at": row[8]
+                })
+            
+            return assets
+            
+        except Exception as e:
+            print(f"Error getting assets by category: {e}")
+            return []
+    
     def search_assets(self, query: str) -> List[Dict]:
         """Search assets by name or tags"""
         try:
@@ -275,9 +375,68 @@ class AssetManager:
             return assets
             
         except Exception as e:
+            print(f"Error searching assets: {e}")
             return []
-
-
+    
+    def delete_asset(self, asset_id: int) -> bool:
+        """Delete an asset"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('DELETE FROM assets WHERE id = ?', (asset_id,))
+            
+            conn.commit()
+            conn.close()
+            
+            return cursor.rowcount > 0
+            
+        except Exception as e:
+            print(f"Error deleting asset: {e}")
+            return False
+    
+    def get_categories(self) -> List[Dict]:
+        """Get all categories"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('SELECT id, name, description, created_at FROM categories ORDER BY name')
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            categories = []
+            for row in rows:
+                categories.append({
+                    "id": row[0],
+                    "name": row[1],
+                    "description": row[2],
+                    "created_at": row[3]
+                })
+            
+            return categories
+            
+        except Exception as e:
+            print(f"Error getting categories: {e}")
+            return []
+    
+    def get_tags(self) -> List[str]:
+        """Get all tags"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('SELECT name FROM tags ORDER BY name')
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [row[0] for row in rows]
+            
+        except Exception as e:
+            print(f"Error getting tags: {e}")
+            return []
 """
 Nguyen-Thanh-Tan ¬_¬
 """

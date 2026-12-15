@@ -1301,6 +1301,6 @@
   "export.exam.tf_mark_false": "Faux",
   "editor.saving_project": "Enregistrement du projet...",
   "export.exam.exam_title": "ÉPREUVE",
-  "export.exam.year_line": "ANNÉE SCOLAIRE {y1} – {y2}",
+  "export.exam.year_line": "ANNÉE SCOLAIRE …………………",
   "export.exam.warning_label": "Remarque :"
 }

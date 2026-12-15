@@ -21,6 +21,7 @@ class EditorRightPanel(QWidget):
         self.current_question = None
         self._last_html = None
         self._load_base_url = None
+        self._loaded_from_file = False
         self._refresh_in_progress = False
         self._refresh_pending = False
         try:
@@ -572,11 +573,15 @@ class EditorRightPanel(QWidget):
                 base_url = QUrl.fromLocalFile(str(base_dir))
                 self._last_html = html
                 self._load_base_url = base_url
-                self.web_view.setHtml(html, base_url)
+                from eduplay.core.preview_utils import load_html_in_webview
+
+                self._loaded_from_file = load_html_in_webview(self.web_view, html, base_url)
             except Exception:
                 self._last_html = html
                 self._load_base_url = None
-                self.web_view.setHtml(html)
+                from eduplay.core.preview_utils import load_html_in_webview
+
+                self._loaded_from_file = load_html_in_webview(self.web_view, html)
             try:
                 if not html or len(html) < 100 or ("id=\"game-data\"" not in html and 'game_type' not in html):
                     diag = f"<html><body style='background:#1E1E24;color:#E0E0E0;padding:20px;'><h3>Preview Diagnostic</h3><p>HTML trống hoặc không hợp lệ.</p><pre>game_type={repr(bundled.get('game_type'))}; questions={len(bundled.get('questions', []))}</pre></body></html>"

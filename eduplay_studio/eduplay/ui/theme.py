@@ -79,7 +79,183 @@ class ThemeManager(QObject):
         """Get theme colors"""
         theme = theme_name or self._current_theme
         return self._themes.get(theme, self._themes['dark'])
+    
+    def apply_stylesheet(self, app: QApplication = None):
+        """Apply current theme stylesheet to the application"""
+        theme = self.get_theme()
+        text = theme.get('text', '#E2E8F0')
+        background = theme.get('background', '#1E1E24')
+        primary = theme.get('primary', '#4F46E5')
+        secondary = theme.get('secondary', '#6B7280')
+        button_bg = theme.get('button_bg', '#4F46E5')
+        button_text = theme.get('button_text', '#FFFFFF')
+        button_border = theme.get('button_border', '#4F46E5')
+        button_hover = theme.get('button_hover', '#4338CA')
+        input_bg = theme.get('input_bg', '#2D3748')
+        input_text = theme.get('input_text', '#E2E8F0')
+        input_border = theme.get('input_border', '#4A5568')
+        card_bg = theme.get('card_bg', '#2D2F3A')
+        card_border = theme.get('card_border', '#4A4E5A')
+        try:
+            from PySide6.QtWidgets import QApplication as _App
 
+            _app_family = _App.font().family() or 'Segoe UI'
+        except Exception:
+            _app_family = 'Segoe UI'
+
+        stylesheet = f"""
+            /* Main window */
+            QWidget {{
+                color: {text};
+                background-color: {background};
+                font-family: '{_app_family}', 'Arial', sans-serif;
+            }}
+
+            /* Buttons */
+            QPushButton {{
+                background-color: {button_bg};
+                color: {button_text};
+                border: 1px solid {button_border};
+                border-radius: 6px;
+                padding: 8px 16px;
+                min-height: 32px;
+            }}
+
+            QPushButton:hover {{
+                background-color: {button_hover};
+            }}
+
+            QPushButton:disabled {{
+                background-color: {secondary};
+                color: {text};
+                opacity: 0.6;
+            }}
+
+            /* Line edits */
+            QLineEdit, QTextEdit, QPlainTextEdit {{
+                background-color: {input_bg};
+                color: {input_text};
+                border: 1px solid {input_border};
+                border-radius: 4px;
+                padding: 6px 12px;
+                selection-background-color: {primary};
+                selection-color: white;
+            }}
+
+            QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {{
+                border: 1px solid {primary};
+            }}
+
+            /* Combo boxes */
+            QComboBox {{
+                background-color: {input_bg};
+                color: {input_text};
+                border: 1px solid {input_border};
+                border-radius: 4px;
+                padding: 6px 12px;
+                min-width: 120px;
+            }}
+
+            QComboBox QAbstractItemView {{
+                background-color: {card_bg};
+                color: {input_text};
+                border: 1px solid {input_border};
+                border-radius: 0px;
+                selection-background-color: #7F56D9;
+                selection-color: #FFFFFF;
+                padding: 0px;
+            }}
+
+            QComboBox QAbstractItemView::item {{
+                padding: 6px 12px;
+                margin: 0px;
+            }}
+
+            QComboBox QAbstractItemView::item:selected {{
+                background-color: #7F56D9;
+                color: #FFFFFF;
+            }}
+
+            QComboBox QAbstractItemView::item:hover {{
+                background-color: {card_bg};
+                color: {input_text};
+            }}
+
+            QComboBox::drop-down {{
+                border: none;
+                width: 24px;
+            }}
+
+            QComboBox::down-arrow {{
+                image: url(:/icons/arrow-down.svg);
+                width: 16px;
+                height: 16px;
+            }}
+
+            /* Scroll bars */
+            QScrollBar:vertical {{
+                border: none;
+                background: {card_bg};
+                width: 10px;
+                margin: 0px;
+            }}
+
+            QScrollBar::handle:vertical {{
+                background: {secondary};
+                min-height: 20px;
+                border-radius: 5px;
+            }}
+
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+
+            /* Tabs */
+            QTabBar::tab {{
+                background: {card_bg};
+                color: {text};
+                padding: 8px 16px;
+                border: 1px solid {card_border};
+                border-bottom: none;
+                border-top-left-radius: 4px;
+                border-top-right-radius: 4px;
+                margin-right: 2px;
+            }}
+
+            QTabBar::tab:selected {{
+                background: {primary};
+                color: white;
+                border-color: {primary};
+            }}
+
+            /* Cards */
+            .card {{
+                background-color: {card_bg};
+                border: 1px solid {card_border};
+                border-radius: 8px;
+                padding: 16px;
+            }}
+
+            /* Custom game type colors */
+            .game-type-quiz {{
+                background-color: #4F46E5;
+                color: white;
+            }}
+
+            .game-type-fishing {{
+                background-color: #10B981;
+                color: white;
+            }}
+
+            .game-type-millionaire {{
+                background-color: #8B5CF6;
+                color: white;
+            }}
+        """
+
+        if app:
+            app.setStyleSheet(stylesheet)
+        return stylesheet
 
 # Global theme manager instance
 theme_manager = ThemeManager()

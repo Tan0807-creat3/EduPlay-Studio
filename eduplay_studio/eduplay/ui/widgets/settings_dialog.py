@@ -594,7 +594,7 @@ class SettingsDialog(QDialog):
         proxy_row = QHBoxLayout()
         proxy_row.addWidget(QLabel(self._t("settings.ai_base_url", "Base URL")))
         self.groq_base_url_input = QLineEdit()
-        self.groq_base_url_input.setPlaceholderText("https://your-ai-server.example.com/openai/v1")
+        self.groq_base_url_input.setPlaceholderText("https://eduplay-ai.onrender.com/openai/v1")
         proxy_row.addWidget(self.groq_base_url_input)
         api_layout.addLayout(proxy_row)
 
@@ -1150,6 +1150,14 @@ class SettingsDialog(QDialog):
         except Exception:
             pass
 
+    def _copy_to_clipboard(self, text: str):
+        try:
+            from PySide6.QtGui import QGuiApplication
+            cb = QGuiApplication.clipboard()
+            if cb is not None:
+                cb.setText(str(text or ""))
+        except Exception:
+            pass
 
     def _open_url(self, url: str):
         try:
@@ -1631,6 +1639,118 @@ class SettingsDialog(QDialog):
         t.timeout.connect(_tick)
         t.start()
 
+    def test_gemini_key(self):
+        """Test Google Gemini API key"""
+        # Remove all whitespace
+        import re
+        api_key = re.sub(r'[^a-zA-Z0-9_\-\.]', '', self.gemini_key_input.text())
+        if not api_key:
+            QMessageBox.warning(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.gemini_missing_key", "Please enter a Google Gemini API key."))
+            return
+        
+        # Basic validation
+        if not self.settings_manager.validate_api_key("google_gemini", api_key):
+            QMessageBox.warning(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.gemini_invalid_key", "Invalid Google Gemini API key format."))
+            return
+        
+        try:
+            import google.generativeai as genai
+        except Exception:
+            QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.ai_key_format_valid", "API key format appears valid. Full functionality will be available when saved."))
+            return
+        
+        genai.configure(api_key=api_key)
+        try:
+            selected = ""
+            try:
+                selected = self.model_combo.currentText().strip()
+            except Exception:
+                selected = ""
+            candidates = []
+            if selected and selected.startswith("gemini"):
+                candidates.append(selected)
+            candidates.extend([
+                "gemini-2.5-flash-native-audio-dialog",
+                "gemini-2.5-flash",
+                "gemini-2.5-flash-lite",
+                "gemini-2.5-flash-tts",
+                "gemini-3-flash",
+                "gemini-1.5-flash",
+                "gemini-1.5-pro",
+                "gemini-2.0-flash-exp",
+                "gemini-flash-lite"
+            ])
+            seen = set()
+            ordered = []
+            for name in candidates:
+                if name in seen:
+                    continue
+                seen.add(name)
+                ordered.append(name)
+            last_err = None
+            for model_name in ordered:
+                try:
+                    m = genai.GenerativeModel(model_name)
+                    _ = m.generate_content("ping")
+                    QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.gemini_key_valid_model", "API key is valid. Using model: {model}", model=model_name))
+                    return
+                except Exception as e:
+                    last_err = e
+                    continue
+            msg = str(last_err) if last_err else "Unknown error"
+            lower = msg.lower()
+            if "429" in msg or "quota" in lower or "resource exhausted" in lower:
+                friendly = self._t("settings.gemini_quota_exceeded", "API key is valid but quota is exceeded or the service is overloaded (code 429). Please try again later or choose a lighter model such as gemini-flash-lite.")
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), friendly)
+            elif "404 models/" in msg or "not found" in lower:
+                friendly = self._t("settings.gemini_model_unavailable", "The selected model is not available for this API key. Please choose a supported model, for example gemini-1.5-flash or gemini-flash-lite.")
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), friendly)
+            else:
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.ai_api_call_failed", "API call failed: {error}", error=msg))
+        except Exception as e:
+            QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.ai_key_format_valid", "API key format appears valid. Full functionality will be available when saved."))
+    
+    def test_openai_key(self):
+        """Test OpenAI API key"""
+        api_key = self.openai_key_input.text().strip()
+        if not api_key:
+            QMessageBox.warning(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.openai_missing_key", "Please enter an OpenAI API key."))
+            return
+        
+        # Basic validation
+        if not self.settings_manager.validate_api_key("openai", api_key):
+            QMessageBox.warning(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.openai_invalid_key", "Invalid OpenAI API key format."))
+            return
+
+        try:
+            import requests
+        except Exception:
+            QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.ai_key_format_valid", "API key format appears valid. Full functionality will be available when saved."))
+            return
+
+        try:
+            headers = {"Authorization": f"Bearer {api_key}"}
+            resp = requests.get("https://api.openai.com/v1/models", headers=headers, timeout=10)
+            code = resp.status_code
+            if code == 200:
+                QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.openai_key_valid", "API key is valid and OpenAI API is reachable."))
+                return
+            text = ""
+            try:
+                text = resp.text or ""
+            except Exception:
+                text = ""
+            lower = text.lower()
+            if code == 401:
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.openai_unauthorized", "API key is invalid or not authorized. Please check the key and your OpenAI account."))
+            elif code == 429 or "quota" in lower or "rate limit" in lower:
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.openai_quota_exceeded", "API key is valid but quota is exceeded or rate limit reached (code 429). Please try again later or review your OpenAI billing limits."))
+            else:
+                preview = text[:200] if text else ""
+                QMessageBox.critical(self, self._t("settings.ai_test_failed_title", "Test Failed"), self._t("settings.openai_unexpected_response", "Unexpected response from OpenAI (status {status}). {preview}", status=code, preview=preview))
+        except Exception as e:
+            msg = str(e)
+            QMessageBox.information(self, self._t("settings.ai_test_result_title", "Test Result"), self._t("settings.openai_contact_failed", "API key format appears valid but could not contact OpenAI: {error}", error=msg))
 
 """
 Nguyen-Thanh-Tan ¬_¬

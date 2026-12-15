@@ -41,6 +41,8 @@ class OcrService:
         self._configured = False
         return False
 
+    def last_error(self) -> str:
+        return str(self._last_error or "")
 
     def ocr_image_bytes(self, data: bytes, lang: str = "vie+eng") -> str:
         if not self._configure_tesseract():

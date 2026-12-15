@@ -1301,6 +1301,6 @@
   "export.exam.tf_mark_false": "Falso",
   "editor.saving_project": "Guardando proyecto...",
   "export.exam.exam_title": "EXAMEN",
-  "export.exam.year_line": "CURSO ESCOLAR {y1} – {y2}",
+  "export.exam.year_line": "CURSO ESCOLAR …………………",
   "export.exam.warning_label": "Nota:"
 }

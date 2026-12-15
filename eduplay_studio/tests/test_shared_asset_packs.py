@@ -80,6 +80,37 @@ class TestUploadOnceSkip(unittest.TestCase):
             json.dumps(assets, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()
 
+    def test_method_skips_unchanged_pack_without_touching_firebase(self):
+        from eduplay.core.export_service import ExportService
+
+        es = ExportService()
+        pinned = ExportService.LIBRARY_ASSET_PACK_KEYS["classic"]
+        assets = {"tok1": "data:audio/mpeg;base64,QUJD"}
+        local_hash = self._sha(assets)
+        descriptor = {
+            "profile": "classic",
+            "key": pinned,
+            "local_key": local_hash,
+            "assets": assets,
+            "manifest": {
+                "key": pinned,
+                "latest_key": pinned,
+                "content_hash": local_hash,
+                "versions": {pinned: {"key": pinned}},
+            },
+        }
+        with mock.patch.object(
+            ExportService, "_resolve_library_asset_pack_descriptor", return_value=descriptor
+        ):
+            with mock.patch("firebase_admin.initialize_app") as fake_init:
+                with mock.patch("firebase_admin.db") as fake_db:
+                    r = es.publish_library_asset_pack("classic", "https://demo.firebaseio.com")
+        self.assertTrue(r.get("ok"))
+        self.assertTrue(r.get("skipped"))
+        self.assertEqual(r.get("key"), pinned)
+        fake_init.assert_not_called()
+        fake_db.reference.assert_not_called()
+
     def test_method_reuploads_when_content_changed(self):
         from eduplay.core.export_service import ExportService
 
@@ -103,6 +134,64 @@ class TestUploadOnceSkip(unittest.TestCase):
         ):
             r = es.publish_library_asset_pack("classic", "https://demo.firebaseio.com")
         self.assertFalse(r.get("skipped", False))
+
+    def test_standalone_script_skips_unchanged_profile(self):
+        import upload_library_asset_packs as ulap_mod
+        from eduplay.core.export_service import ExportService
+
+        pinned = ExportService.LIBRARY_ASSET_PACK_KEYS["classic"]
+        assets = {"tok1": "data:audio/mpeg;base64,QUJD"}
+        content_hash = self._sha(assets)
+        packs = {
+            "classic": {
+                "profile": "classic",
+                "key": content_hash,
+                "assets": assets,
+                "payload": {"encoding": "base64", "encoded": "", "size_bytes": 0, "chunks": [""]},
+                "meta": {"encoding": "base64", "chunk_size": 200000, "total_chunks": 1,
+                         "asset_count": 1, "hash": content_hash, "size_bytes": 0},
+            }
+        }
+        manifest = {
+            "profile": "classic",
+            "key": pinned,
+            "latest_key": pinned,
+            "content_hash": content_hash,
+            "library": True,
+            "never_delete": True,
+            "pinned": True,
+            "versions": {pinned: {"key": pinned}},
+            "known_keys": {pinned: True},
+            "version_count": 1,
+        }
+
+        class _FakeResp:
+            def __init__(self, payload=None):
+                self.status_code = 200
+                self._payload = payload
+                import json as _json
+                self.text = _json.dumps(payload)
+
+            def json(self):
+                return self._payload
+
+        puts = []
+
+        class _FakeRequests:
+            def get(self, url, **kwargs):
+                if url.endswith("/asset_pack_libraries/classic.json"):
+                    return _FakeResp(manifest)
+                return _FakeResp(None)
+
+            def put(self, url, data=None, headers=None):
+                puts.append(url)
+                return _FakeResp(True)
+
+        stored = ulap_mod.upload_library_asset_packs(
+            "https://demo.firebaseio.com", packs, requests_module=_FakeRequests())
+        self.assertEqual(puts, [])
+        self.assertIn("classic", stored)
+
 
 if __name__ == "__main__":
     unittest.main()

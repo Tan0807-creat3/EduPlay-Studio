@@ -15,6 +15,9 @@ import re
 
 from PySide6.QtCore import QEvent, QPoint, QSize, QSizeF, Qt, QTimer, QUrl, Signal, QRect
 from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPen,
     QPixmap,
     QTextCharFormat,
     QTextCursor,
@@ -204,16 +207,27 @@ def normalize_math_text(text: str) -> str:
     text = str(text or "")
     if not text:
         return text
-    if not any(ch in _UNICODE_MATH_MAP for ch in text):
-        return text
-    out = []
-    for ch in text:
-        rep = _UNICODE_MATH_MAP.get(ch)
-        out.append(rep if rep is not None else ch)
-    text = "".join(out)
+    # Fix 2026-12-15: chỉ bỏ qua phần MAP KÝ TỰ, KHÔNG return sớm — các bước
+    # sửa cú pháp (mũ ngoặc tròn, \frac(a)(b), mũ rỗng…) phải chạy cho MỌI
+    # text, kể cả ASCII thuần như "x^(-2) + 5".
+    if any(ch in _UNICODE_MATH_MAP for ch in text):
+        out = []
+        for ch in text:
+            rep = _UNICODE_MATH_MAP.get(ch)
+            out.append(rep if rep is not None else ch)
+        text = "".join(out)
     # √2 / √(x+1) -> \sqrt{2} / \sqrt{x+1}
     text = re.sub(r"\\sqrt\s*\(([^()]+)\)", r"\\sqrt{\1}", text)
     text = re.sub(r"\\sqrt\s*([^\s()\\]+)", r"\\sqrt{\1}", text)
+    # Fix 2026-12-15: AI hay viết mũ/chỉ số bằng NGOẶC TRÒN (x^(-2), a_(n+1),
+    # \frac(3)(2)) → parser chỉ nhận {} nên render vỡ: x thành ô mũ rỗng,
+    # phần "(-2) + 5" chưng hưng thành chữ. Đổi hết về ngoặc nhọn.
+    text = re.sub(r"\^\s*\(([^()]*)\)", r"^{\1}", text)
+    text = re.sub(r"_\s*\(([^()]*)\)", r"_{\1}", text)
+    text = re.sub(r"\\frac\s*\(([^()]*)\)\s*\(([^()]*)\)", r"\\frac{\1}{\2}", text)
+    # mũ/chỉ số 1 ký tự không có ngoặc (x^2, x^n) → bọc lại cho ổn định
+    text = re.sub(r"\^\s*([0-9A-Za-z])(?![0-9A-Za-z{])", r"^{\1}", text)
+    text = re.sub(r"_\s*([0-9A-Za-z])(?![0-9A-Za-z{])", r"_{\1}", text)
     # bỏ nhóm mũ/chỉ số rỗng
     text = re.sub(r"[\^_]\{\s*}", "", text)
     return text
@@ -371,6 +385,14 @@ def _balanced(latex: str) -> bool:
     return depth == 0
 
 
+def latex_span_at(text: str, index: int) -> tuple[int, int] | None:
+    """Return the LaTeX span that contains *index* (or None)."""
+    for start, end in find_latex_runs(text):
+        if start <= index < end:
+            return start, end
+    return None
+
+
 # --------------------------------------------------------------------------
 # Rendering a formula to a transparent pixmap
 # --------------------------------------------------------------------------
@@ -449,6 +471,10 @@ def _pad_pixmap(pixmap: QPixmap, pad_x: int, pad_y: int) -> QPixmap:
         return padded
     except Exception:
         return pixmap
+
+
+def clear_formula_cache() -> None:
+    _PIXMAP_CACHE.clear()
 
 
 # --------------------------------------------------------------------------
@@ -679,7 +705,10 @@ class MathTextEdit(QTextEdit):
         for start, end in find_latex_runs(text):
             if start > pos:
                 cursor.insertText(text[pos:start])
-            self._insert_image(cursor, text[start:end], allow_empty=False)
+            # normalize_math_text: bắt thêm x^(-2) → x^{-2}, \frac(a)(b) →
+            # \frac{a}{b}… do AI thỉnh thoảng viết sai cú pháp — nội dung cũ
+            # lưu sai cũng tự lành khi mở lại editor.
+            self._insert_image(cursor, normalize_math_text(text[start:end]), allow_empty=False)
             pos = end
         if pos < len(text):
             cursor.insertText(text[pos:])
@@ -698,8 +727,24 @@ class MathTextEdit(QTextEdit):
             except Exception:
                 screen_scale = 1.0
         if not str(latex or "").strip():
-            # Công thức rỗng (mẫu Σ vừa chèn, chờ điền): giữ ô giữ chỗ như cũ
-            # để trình soạn tại chỗ gắn vào được.
+            # Fix 2026-12-15: công thức rỗng (mẫu Σ vừa chèn, chờ điền) PHẢI có
+            # resource thật - trước đây chỉ return kích thước mà không addResource
+            # nên Qt vẽ icon "ảnh vỡ" thay vì ô giữ chỗ. Vẽ sẵn ô nét đứt giống
+            # Word để người dùng thấy rõ chỗ đang chờ nhập công thức.
+            pm = QPixmap(int(MIN_W * 4), int(MIN_H * 4))
+            pm.fill(Qt.transparent)
+            p = QPainter(pm)
+            p.setRenderHint(QPainter.Antialiasing, True)
+            pen = QPen(QColor(120, 120, 140, 200))
+            pen.setStyle(Qt.DashLine)
+            pen.setWidthF(2.0)
+            p.setPen(pen)
+            p.drawRoundedRect(3, 3, pm.width() - 6, pm.height() - 6, 4, 4)
+            p.end()
+            pm.setDevicePixelRatio(4.0)
+            self.document().addResource(
+                QTextDocument.ResourceType.ImageResource, QUrl(name), pm
+            )
             return QSizeF(MIN_W, MIN_H)
         pixmap = formula_pixmap(
             latex, self._dark, FORMULA_SUPERSAMPLE * screen_scale, self._font_pt_px()
@@ -765,16 +810,67 @@ class MathTextEdit(QTextEdit):
         return name
 
     # ------------------------------------------------------------- insert API
+    @staticmethod
+    def _looks_mathlike(text: str) -> bool:
+        """Nhận diện cụm chữ người dùng gõ có vẻ là công thức (4/(x-1), x^2…)."""
+        t = str(text or "").strip()
+        if not t or len(t) > 60 or "\n" in t:
+            return False
+        if not re.search(r"[\^_\\()/=]", t):
+            return False
+        # Phải có ít nhất một ký tự 'toán học' thật (chữ/số)
+        return bool(re.search(r"[0-9A-Za-zÀ-ự\u2070-\u209f\u00b2\u00b3\u00b9]", t))
+
+    def _grab_adjacent_mathlike(self, cursor: "QTextCursor") -> str:
+        """Xoá cụm math-like ngay trước con trỏ và trả về làm latex khởi đầu.
+
+        Con trỏ phải đang đứng CUỐI cụm (sau ``)``/``2``/``1``...) như khi
+        người dùng gõ xong ``4/(x-1)`` rồi bấm Σ. Trả về "" nếu không có cụm
+        phù hợp (document giữ nguyên).
+        """
+        doc = self.document()
+        plain = doc.toPlainText()  # ảnh = \ufffc, vị trí khớp cursor
+        p = cursor.position()
+        limit = max(0, p - 60)
+        i = p
+        while i > limit:
+            ch = plain[i - 1]
+            if ch in " \t\n" or ch == "\ufffc":
+                break
+            i -= 1
+        cand = plain[i:p]
+        if not self._looks_mathlike(cand):
+            return ""
+        cursor.setPosition(i)
+        cursor.setPosition(p, QTextCursor.MoveMode.KeepAnchor)
+        cursor.removeSelectedText()
+        return cand
+
     def insert_formula(self, latex: str = "", edit: bool = True, kind: str = "") -> int:
         """Insert a rendered formula at the caret and start editing it.
 
         ``kind`` applies a structure (``frac``, ``sqrt``, ``sup``, ...) to the
         freshly opened in-place editor, exactly like Word's template gallery.
+
+        Fix 2026-12-15: bấm Σ khi đang BÔI ĐEN text hoặc ngay sau một cụm
+        giống công thức (vd ``4/(x-1)``, ``x^2 + 1``) sẽ BỌC cụm đó thành
+        công thức để điền tiếp - thay vì chèn thêm mẫu rỗng bên cạnh như
+        trước (dẫn tới ô giữ chỗ rỗng lơ lửng trong đáp án).
         """
         self._commit_inline_edit()
         cursor = self.textCursor()
         if cursor.hasSelection():
+            if not str(latex or "").strip():
+                latex = cursor.selectedText().replace("\u2029", " ").strip()
             cursor.removeSelectedText()
+        elif not str(latex or "").strip():
+            # Không có selection: thử bọc cụm math-like NGAY TRƯỚC con trỏ.
+            try:
+                converted = self._grab_adjacent_mathlike(cursor)
+                if converted:
+                    latex = converted
+            except Exception:
+                pass
         self._insert_image(cursor, str(latex or ""), allow_empty=True)
         pos = cursor.position() - 1
         self.setTextCursor(cursor)
@@ -800,6 +896,32 @@ class MathTextEdit(QTextEdit):
     def _on_text_changed(self):
         if self._busy:
             return
+        # Fix 2026-12-15: dọn công thức ma — tên ảnh còn trong _formulas mà ký
+        # tự ảnh đã bị xóa khỏi tài liệu (xóa khi đang treo khung soạn, undo…)
+        # tránh quay lại hàng dư khi set_text dựng lại.
+        # LƯU Ý: phải quét FRAGMENT lấy tên ảnh thật (image format name) —
+        # trước đây check `_n not in toPlainText()` là SAI vì tên URL ảnh
+        # không bao giờ nằm trong plain text → registry bị xóa sạch sau mỗi
+        # lần gõ → khung soạn Σ không mở (icon vỡ) trong trình soạn câu hỏi.
+        try:
+            if self._edit_widget is None and self._formulas:
+                _present = set()
+                _blk = self.document().begin()
+                while _blk.isValid():
+                    _it = _blk.begin()
+                    while not _it.atEnd():
+                        _fr = _it.fragment()
+                        if _fr.isValid():
+                            _cf = _fr.charFormat()
+                            if _cf.isImageFormat():
+                                _present.add(QTextImageFormat(_cf).name())
+                        _it += 1
+                    _blk = _blk.next()
+                for _n in list(self._formulas.keys()):
+                    if _n not in _present:
+                        self._formulas.pop(_n, None)
+        except Exception:
+            pass
         self._render_typed_runs()
         self._auto_fit_height()
 
@@ -825,7 +947,7 @@ class MathTextEdit(QTextEdit):
         cursor.setPosition(start)
         cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
         cursor.removeSelectedText()
-        self._insert_image(cursor, latex, allow_empty=False)
+        self._insert_image(cursor, normalize_math_text(latex), allow_empty=False)
 
     # ------------------------------------------------------------- inline edit
     def _clamp_doc_pos(self, pos: int) -> int:

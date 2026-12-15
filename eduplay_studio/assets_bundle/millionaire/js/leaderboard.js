@@ -4,8 +4,7 @@
 
 // Initialize Firebase
 var config = {
-    // The code is not made public for security reasons.
-    apiKey: "",
+    apiKey: "AIzaSyBvHSH_oBAjtaXoZ6qLjtVtPMEGhYxIX20",
     authDomain: "wwbm-slvpkd.firebaseapp.com",
     databaseURL: "https://wwbm-slvpkd.firebaseio.com",
     projectId: "wwbm-slvpkd",

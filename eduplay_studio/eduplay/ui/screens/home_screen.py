@@ -966,7 +966,48 @@ class HomeScreen(QWidget):
         else:
             self._apply_light_style(bucket)
 
-
+    def _lighter(self, hex_color):
+        try:
+            c = hex_color.lstrip('#')
+            r = min(255, int(c[0:2], 16) + 20)
+            g = min(255, int(c[2:4], 16) + 20)
+            b = min(255, int(c[4:6], 16) + 20)
+            return f"#{r:02X}{g:02X}{b:02X}"
+        except Exception:
+            return hex_color
+    
+    def create_chat_button(self):
+        """Create floating chat button"""
+        self.chat_button = QPushButton("")
+        self.chat_button.setFixedSize(60, 60)
+        try:
+            self.chat_button.setIcon(build_line_icon("chat", "#FFFFFF", 26, stroke_width=2))
+            self.chat_button.setIconSize(QSize(26, 26))
+        except Exception:
+            pass
+        self.chat_button.setStyleSheet("""
+            QPushButton {
+                background-color: #7F56D9;
+                border: none;
+                border-radius: 30px;
+                color: #FFFFFF;
+                font-size: 24px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #8B66E9;
+            }
+            QPushButton:pressed {
+                background-color: #6B46C1;
+            }
+        """)
+        
+        # Position the button (will be set in resize event)
+        self.chat_button.setParent(self)
+        self.chat_button.clicked.connect(self.toggle_chat)
+        self.chat_button.raise_()
+        self.chat_button.show()
+    
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if getattr(self, "_cards_fit_width", -1) != self.width():
@@ -1111,7 +1152,10 @@ class HomeScreen(QWidget):
     def show_settings(self):
         """Emit settings request to MainWindow"""
         self.settings_requested.emit()
-
+    
+    def toggle_chat(self):
+        """Toggle AI chat widget"""
+        self.chat_toggled.emit()
 
     def animate_cards_entrance(self):
         """Animate action cards from slightly below with fade-in."""
