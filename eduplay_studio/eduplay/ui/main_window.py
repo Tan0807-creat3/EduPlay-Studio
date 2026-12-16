@@ -15935,6 +15935,54 @@ QLabel {
                     app.setStyle(QStyleFactory.create("WindowsVista") or QStyleFactory.create("Windows"))
         except Exception:
             pass
+        # Fix 2026-12-16: thông báo định dạng xuất đề TRƯỚC khi mở cửa sổ chọn
+        # nơi lưu. Người dùng bấm "Đồng ý" mới sang bước lưu; tick "Không hiện
+        # lại nữa" thì lưu vào settings và lần sau bỏ qua thông báo này.
+        try:
+            _skip_notice = False
+            try:
+                _skip_notice = bool(self.settings_manager.get("exam_export_notice_dismissed", False)) if self.settings_manager else False
+            except Exception:
+                _skip_notice = False
+            if not _skip_notice:
+                from PySide6.QtWidgets import QCheckBox
+                notice = QMessageBox(self)
+                notice.setWindowTitle(_txt("editor.export_exam_notice_title", "Về định dạng đề xuất ra"))
+                notice.setIcon(QMessageBox.Information)
+                notice.setTextFormat(Qt.PlainText)
+                notice.setText(_txt(
+                    "editor.export_exam_notice_text",
+                    "Phần mềm hiện xuất đề thi theo một định dạng đề kiểm tra cơ bản (đề trống + bảng đáp án).\n\nBấm Đồng ý để chọn nơi lưu file Word.",
+                ))
+                _agree_btn = notice.addButton(_txt("editor.export_exam_notice_agree", "Đồng ý"), QMessageBox.AcceptRole)
+                notice.addButton(_txt("editor.export_exam_notice_close", "Để sau"), QMessageBox.RejectRole)
+                _cb = QCheckBox(_txt("editor.export_exam_notice_never", "Không hiện lại nữa"))
+                notice.setCheckBox(_cb)
+                notice.setStyleSheet(""
+                    "QMessageBox, QDialog, QWidget {"
+                    "  background-color: #FFFFFF;"
+                    "  color: #101828;"
+                    "}"
+                    "QLabel { color: #101828; }"
+                    "QPushButton {"
+                    "  background-color: #7F56D9; color: #FFFFFF;"
+                    "  border: none; border-radius: 6px;"
+                    "  padding: 6px 16px; font-weight: 600;"
+                    "}"
+                    "QPushButton:hover { background-color: #6941C6; }"
+                    "QCheckBox { color: #475467; }"
+                "")
+                notice.exec()
+                _clicked = notice.clickedButton()
+                if _clicked is not _agree_btn:
+                    return
+                if _cb.isChecked():
+                    try:
+                        self.settings_manager.set("exam_export_notice_dismissed", True)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
         try:
             suggested = str((project or {}).get("name") or "De_kiem_tra").strip() or "De_kiem_tra"
             dlg = QFileDialog(

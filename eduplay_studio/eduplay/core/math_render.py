@@ -107,6 +107,19 @@ _AUTORUN_JS = r"""
       }
       candidates.push(scriptStart);
     }
+    // Fix 2026-12-16: also catch BARE sub/superscripts without braces, e.g.
+    // "3x^2 + 2x - 5", "e^x + 1", "a_n + 1" — AI/user input often skips
+    // the braces and those stayed as raw text in exported games.
+    var bareScriptRe = /[\^_](?=[^\s{])/g;
+    while ((match = bareScriptRe.exec(text)) !== null) {
+      var bIdx = match.index;
+      if (text.charAt(bIdx + 1) === "{") { continue; }
+      if (bIdx > 0) {
+        var bPrev = text.charAt(bIdx - 1);
+        if (/[A-Za-z0-9)\]]/.test(bPrev)) { bIdx -= 1; }
+      }
+      candidates.push(bIdx);
+    }
     // Also catch standalone math operators: = + - × ÷ < > ≤ ≥ ≠ ≈ ± ∓ · ⋅ ∞ π ² ³ °
     var _OP_RE = /[=+\-×÷<>\u2264\u2265\u2260\u2248\u00b1\u2213\u00b7\u22c5\u221e\u03c0\u00b2\u00b3\u00b9\u2070-\u209f]/g;
     while ((match = _OP_RE.exec(text)) !== null) {
@@ -200,6 +213,16 @@ _AUTORUN_JS = r"""
     return false;
   };
 
+  var _normalizeMathText = function (t) {
+    // Fix 2026-12-16: mirror of the Python normalize_math_text — brace-less
+    // exponent/subscript groups and \frac(a)(b) into valid LaTeX before the
+    // run scanner + KaTeX see the text.
+    t = t.replace(/\^\s*\(([^()]*)\)/g, "^{$1}");
+    t = t.replace(/_\s*\(([^()]*)\)/g, "_{$1}");
+    t = t.replace(/\\frac\s*\(([^()]*)\)\s*\(([^()]*)\)/g, "\\frac{$1}{$2}");
+    return t;
+  };
+
   var _wrapRawLatex = function (root) {
     if (!root || root.nodeType !== 1) { return 0; }
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
@@ -214,7 +237,8 @@ _AUTORUN_JS = r"""
     }
     var replaced = 0;
     targets.forEach(function (textNode) {
-      var text = textNode.textContent || "";
+      var text = _normalizeMathText(textNode.textContent || "");
+      if (text !== (textNode.textContent || "")) { textNode.textContent = text; }
       var runs = _findLatexRuns(text);
       if (!runs.length) { return; }
       var frag = document.createDocumentFragment();

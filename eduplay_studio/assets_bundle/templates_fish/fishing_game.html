@@ -584,6 +584,14 @@ math-field.eduplay-ml-field::part(menu-toggle) { display: none; }
     return false;
   };
 
+  var _normalizeMathText = function (t) {
+    // Fix 2026-12-16: brace-less groups + frac(a)(b) into valid LaTeX.
+    t = t.replace(/\^\s*\\(([^()]*)\)/g, "^{$1}");
+    t = t.replace(/_\s*\\(([^()]*)\)/g, "_{$1}");
+    t = t.replace(/\\frac\s*\\(([^()]*)\)\s*\\(([^()]*)\)/g, "\\frac{$1}{$2}");
+    return t;
+  };
+
   var _wrapRawLatex = function (root) {
     if (!root || root.nodeType !== 1) { return 0; }
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
@@ -598,7 +606,8 @@ math-field.eduplay-ml-field::part(menu-toggle) { display: none; }
     }
     var replaced = 0;
     targets.forEach(function (textNode) {
-      var text = textNode.textContent || "";
+      var text = _normalizeMathText(textNode.textContent || "");
+      if (text !== (textNode.textContent || "")) { textNode.textContent = text; }
       var runs = _findLatexRuns(text);
       if (!runs.length) { return; }
       var frag = document.createDocumentFragment();

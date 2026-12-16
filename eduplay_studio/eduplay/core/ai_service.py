@@ -1369,7 +1369,7 @@ class AIService:
             "  ADD_QUESTION: {\"type\":\"true_false\",\"question\":\"6 là số chẵn?\",\"correct_answer\":true,\"explanation\":\"6 chia hết cho 2\"}\n"
             "  ADD_QUESTION: {\"type\":\"fill_blank\",\"question\":\"Hà Nội là thủ đô của ___\",\"answers\":[\"Việt Nam\"],\"explanation\":\"Thủ đô VN\"}\n"
             "- CẤM xuất {\"question\":\"...\"} trần, CẤM bọc trong ```, CẤM field \"action\". Nhớ thêm giải thích ngắn gọn.\n"
-            "- CÔNG THỨC TOÁN HỌC: khi nội dung câu hỏi/giải thích có công thức, LUÔN viết LaTeX thuần trong chuỗi (vd \\frac{a+b}{2}, x^{2}+1, \\sqrt{3}, \\pi, \\alpha, x^{2}\\ge 0, 3\\times 4). App sẽ tự render thành công thức đẹp như Word — KHÔNG dùng ký tự dựng sẵn (x², √2, ½, ∙, ≥ nằm ngoài LaTeX cũng nên thay bằng LaTeX: \\ge). Dấu ^ và _ viết kèm {} (vd x^{2}, a_{1}).\n"
+            "- CÔNG THỨC TOÁN HỌC (BẮT BUỘC - ĐỊNH DẠNG CHUẨN DUY NHẤT CỦA APP): mọi công thức toán/hóa/lý PHẢI viết LaTeX thuần với NGOẶC NHỌN đầy đủ: phân số \\frac{a}{b} (TUYỆT ĐỐI KHÔNG viết a/b dạng chữ thường khi là phân số toán học), mũ x^{2}, e^{x}, a^{n+1} (KHÔNG viết x^2 không ngoặc), chỉ số dưới a_{1}, H_{2}SO_{4}, căn \\sqrt{x+1}. Ví dụ đúng: \\frac{x+1}{2}, x^{2}+1, \\sqrt{3}, 3\\times 4, x^{2}\\ge 0, e^{x}+1. KHÔNG dùng ký tự dựng sẵn (x², √2, ½, ∙, ≥ ngoài LaTeX cũng thay bằng \\ge). Nếu thiếu ngoặc nhọn {} app vẫn tự sửa, nhưng PHẢI cố gắng viết đúng chuẩn ngay từ đầu để hiển thị đẹp như Word.\n"
         )
         dedup_rules_vi = (
             "\n"

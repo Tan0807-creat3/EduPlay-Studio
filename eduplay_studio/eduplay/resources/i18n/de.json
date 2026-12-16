@@ -1302,5 +1302,10 @@
   "editor.saving_project": "Projekt wird gespeichert...",
   "export.exam.exam_title": "PRÜFUNG",
   "export.exam.year_line": "SCHULJAHR …………………",
-  "export.exam.warning_label": "Hinweis:"
+  "export.exam.warning_label": "Hinweis:",
+  "editor.export_exam_notice_title": "Zum Format des Prüfungsexports",
+  "editor.export_exam_notice_text": "Die App exportiert Prüfungen derzeit in einem einfachen, für vietnamesische Lehrkräfte vertrauten Format: ein leeres Prüfungsblatt zum Ausdrucken sowie eine Antworttabelle mit Bewertungsschlüssel am Ende der Datei.\n\nKlicken Sie auf „Zustimmen“, um den Speicherort der Word-Datei zu wählen.",
+  "editor.export_exam_notice_agree": "Zustimmen",
+  "editor.export_exam_notice_close": "Später",
+  "editor.export_exam_notice_never": "Nicht mehr anzeigen"
 }

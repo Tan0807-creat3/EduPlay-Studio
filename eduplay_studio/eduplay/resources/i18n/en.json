@@ -1302,5 +1302,10 @@
   "editor.saving_project": "Saving project...",
   "export.exam.exam_title": "EXAM",
   "export.exam.year_line": "SCHOOL YEAR …………………",
-  "export.exam.warning_label": "Note:"
+  "export.exam.warning_label": "Note:",
+  "editor.export_exam_notice_title": "About the exam export format",
+  "editor.export_exam_notice_text": "The app currently exports exams in one basic test-paper format, familiar to Vietnamese teachers: a blank exam sheet to print and hand out, plus an answer key with a marking guide at the end of the file.\n\nClick \"Agree\" to choose where to save the Word file.",
+  "editor.export_exam_notice_agree": "Agree",
+  "editor.export_exam_notice_close": "Later",
+  "editor.export_exam_notice_never": "Don't show again"
 }

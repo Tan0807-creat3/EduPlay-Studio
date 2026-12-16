@@ -447,7 +447,7 @@ class EduPlayApp(QApplication):
     def __init__(self, argv):
         super().__init__(argv)
         self.setApplicationName("EduPlay - Studio")
-        self.setApplicationVersion("1.0.0")
+        self.setApplicationVersion("1.0.1")
         self.setOrganizationName("EduPlay")
         try:
             icon_path = self._get_icon_path()

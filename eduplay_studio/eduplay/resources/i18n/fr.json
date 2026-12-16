@@ -1302,5 +1302,10 @@
   "editor.saving_project": "Enregistrement du projet...",
   "export.exam.exam_title": "ÉPREUVE",
   "export.exam.year_line": "ANNÉE SCOLAIRE …………………",
-  "export.exam.warning_label": "Remarque :"
+  "export.exam.warning_label": "Remarque :",
+  "editor.export_exam_notice_title": "À propos du format d'exportation d'examen",
+  "editor.export_exam_notice_text": "L'application exporte actuellement les examens dans un format d'épreuve de base, familier aux enseignants vietnamiens : une feuille d'examen vierge à imprimer, suivie du corrigé et du barème à la fin du fichier.\n\nCliquez sur « D'accord » pour choisir où enregistrer le fichier Word.",
+  "editor.export_exam_notice_agree": "D'accord",
+  "editor.export_exam_notice_close": "Plus tard",
+  "editor.export_exam_notice_never": "Ne plus afficher"
 }

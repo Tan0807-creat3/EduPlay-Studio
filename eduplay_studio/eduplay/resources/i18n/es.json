@@ -1302,5 +1302,10 @@
   "editor.saving_project": "Guardando proyecto...",
   "export.exam.exam_title": "EXAMEN",
   "export.exam.year_line": "CURSO ESCOLAR …………………",
-  "export.exam.warning_label": "Nota:"
+  "export.exam.warning_label": "Nota:",
+  "editor.export_exam_notice_title": "Sobre el formato de exportación de exámenes",
+  "editor.export_exam_notice_text": "Actualmente la aplicación exporta los exámenes en un formato básico de prueba, familiar para los profesores vietnamitas: una hoja de examen en blanco para imprimir y una tabla de respuestas con la puntuación al final del archivo.\n\nPulsa «Aceptar» para elegir dónde guardar el archivo de Word.",
+  "editor.export_exam_notice_agree": "Aceptar",
+  "editor.export_exam_notice_close": "Más tarde",
+  "editor.export_exam_notice_never": "No volver a mostrar"
 }

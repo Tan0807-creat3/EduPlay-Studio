@@ -1650,14 +1650,10 @@ class ChatWidget(QWidget):
             line_h = 18
         pad = int(18 * scale)
         min_lines = 1
-        max_lines = 3
+        max_lines = 4
         min_h = max(int((min_lines * line_h) + pad), int(34 * scale), 28)
         max_h = max(int((max_lines * line_h) + pad), min_h)
-        desired = min_h
-        try:
-            desired = int(float(te.document().size().height()) + pad)
-        except Exception:
-            desired = min_h
+        desired = self._measure_input_height(te, int(min_h))
         h = max(min_h, min(max_h, desired))
         try:
             te.setFixedHeight(h)
@@ -1683,12 +1679,7 @@ class ChatWidget(QWidget):
         try:
             if not te or not isinstance(te, QTextEdit) or not te.isVisible():
                 return
-            pad = int(18 * float(getattr(self, "_scale", 1.0) or 1.0))
-            desired = int(float(te.document().size().height()) + pad)
-            fm = te.fontMetrics()
-            line_h = int(fm.lineSpacing()) or 18
-            min_h2 = max(min_h, line_h + pad)
-            h = max(min_h2, min(max_h, desired))
+            h = max(int(min_h), min(int(max_h), self._measure_input_height(te, int(min_h))))
             if int(te.height()) != h:
                 te.setFixedHeight(h)
             _box = te.parentWidget()
@@ -1696,6 +1687,32 @@ class ChatWidget(QWidget):
                 _box.setMinimumHeight(h + 16)
         except Exception:
             pass
+
+    def _measure_input_height(self, te, fallback: int) -> int:
+        """Fix 2026-12-16: đo chiều cao THẬT của nội dung qua cursorRect.
+
+        document().size() báo trễ/kém chính xác khi text tự xuống dòng
+        (word-wrap): text 4 dòng vẫn báo 3.x dòng -> đáy bị cắt mất chữ
+        ("bạn" bị cụt trong khung chat). cursorRect(cuối văn bản).bottom()
+        cho đáy pixel thật của dòng cuối, cộng đủ frame + documentMargin.
+        """
+        try:
+            c = QTextCursor(te.document())
+            c.movePosition(QTextCursor.MoveOperation.End)
+            bottom = float(te.cursorRect(c).bottom())
+            try:
+                extra = (2.0 * float(te.document().documentMargin())
+                         + 2.0 * float(te.frameWidth() or 1) + 6.0)
+            except Exception:
+                extra = 14.0
+            h = int(bottom + extra)
+            return h if h > 0 else int(fallback)
+        except Exception:
+            try:
+                scale = float(getattr(self, "_scale", 1.0) or 1.0)
+            except Exception:
+                scale = 1.0
+            return int(float(te.document().size().height()) + int(18 * scale))
 
     def apply_theme(self):
         try:
