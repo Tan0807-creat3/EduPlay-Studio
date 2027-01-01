@@ -3515,6 +3515,15 @@ window.$=$;window.jQuery=$;
                 except Exception:
                     pass
 
+            # Nhúng KaTeX offline để công thức toán hiển thị trong game
+            # "Ai là triệu phú" bản single-file (đường đi này return sớm nên
+            # bỏ qua bước inject chung trong export_to_html).
+            try:
+                from eduplay.core.math_render import inject_offline_math
+                html = inject_offline_math(html)
+            except Exception:
+                pass
+
             output_file.parent.mkdir(parents=True, exist_ok=True)
             output_file.write_text(html, encoding='utf-8')
             return True
