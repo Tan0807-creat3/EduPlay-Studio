@@ -38,6 +38,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The app **installs / upgrades the add-in automatically by version** when
   EduPlay Studio opens.
 
+### Event — Tết Đinh Mùi 2027 🏮
+
+- **Banner hoa mai + đèn lồng** trên trang chủ app (tự vẽ, 2 bản dark/light);
+  hiện trong dịp sự kiện **15/12/2026 – 28/02/2027** (Tết 06/02/2027), tự ẩn
+  sau đó không cần cập nhật bản mới. Chữ banner bản địa hoá đầy đủ 5 ngôn ngữ
+  (vi/en/fr/es/de) và đổi theo theme.
+- **Edubot** chào Tết: lời chúc "Chúc mừng năm mới Đinh Mùi" hiện trong bubble
+  chào mừng khi mở chat mới trong dịp sự kiện.
+- Tiêu đề cửa sổ app đeo 🏮 trong dịp Tết.
+
 ### Fixed
 - Uninstaller dialog had overlapping text (TLabel AutoSize + WordWrap).
 - Machine hangs when building the MSI (Git Bash `find` in PATH); the MSI is
@@ -108,8 +118,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   as an export option.
 
 **Edubot (AI)**
-- EduPlay's own server (the code is not made public for security reasons.) self-registers
-  each device — no API key needed.
+- EduPlay's own server (the code is not made public for security reasons) —
+  no API key needed.
 - **59 commands** controlling the app (full list in the system prompt) + ~30
   accepted alias variants in the dispatcher (NEW_PROJECT, PROJECT_OPEN,
   DEL_QUESTIONS, RENAME_PROJECT, SET_SCORE, PUBLISH, STATS, CLEAR_MEMORY…):
@@ -147,7 +157,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - App intro: logo scales gently 94%→100%, background fades in, gradient typewriter
   title, scrolling credits with edge masking; replayable.
 - "AI is working" effects: 3-dot bubble + status line for every phase
-  (device authentication, reading attachments, thinking, trying models, executing commands, translation,
+  (connecting to the server, reading attachments, thinking, trying models, executing commands, translation,
   summarization, image analysis) — **no junk messages mid-work**; the bubble only
   closes when the AI is truly done.
 - Test AI Server in Settings: runs in the background (thread), "Checking..." button with

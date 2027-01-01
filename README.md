@@ -88,7 +88,7 @@ Inno Setup installer (EN/VI) · Auto update check from GitHub · Clean uninstall
 | **Play games** | Pick a project → automatically uses `{id}_preview.html`; preview inside the app with Qt WebEngine |
 | **Editor** | 3 panels: question list · content editing · preview; buttons Save · Undo · Redo · Preview · Export web · Export HTML · **Export exam (.docx)** |
 | **Transitions & intro** | Smooth fades between screens; app intro: logo scales in + gradient title typewriter + scrolling credits (replayable) |
-| **Edubot chat** | Messages appear with a light animation; "AI is working" bubble with 3 dots; per-step status lines (authenticating device → thinking → trying model → executing command); read aloud (Google TTS); voice input; **New chat** button (✚) in the header — saves the previous conversation memory like closing the app, then starts a new session |
+| **Edubot chat** | Messages appear with a light animation; "AI is working" bubble with 3 dots; per-step status lines (connecting to the server → thinking → trying model → executing command); read aloud (Google TTS); voice input; **New chat** button (✚) in the header — saves the previous conversation memory like closing the app, then starts a new session |
 | **Help** | Two-pane dialog (table of contents + content) by topic, in 5 languages; `Ctrl+K` quick commands; `Ctrl+T` calculator |
 
 ### ✍️ Question Editor
@@ -322,7 +322,7 @@ EDUPLAY-OFFLINE/
 │   └── tests/               # Unit tests (PySide6 offscreen)
 ```
 
-**Core technologies:** `PySide6` · `Qt WebEngine` · `Nuitka + Cython` · `Inno Setup` · `VSTO / COM + WebView2` · Self-registering AI server (OpenAI-compatible, Render) + multi-vendor fallback chain
+**Core technologies:** `PySide6` · `Qt WebEngine` · `Nuitka + Cython` · `Inno Setup` · `VSTO / COM + WebView2` · EduPlay AI server (OpenAI-compatible, Render) + multi-vendor fallback chain
 
 ---
 

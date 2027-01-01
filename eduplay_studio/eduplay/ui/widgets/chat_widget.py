@@ -236,17 +236,14 @@ class ChatWidget(QWidget):
         self.setWindowOpacity(0.98)
 
         # Stable fixed size to avoid the chat window jumping/resizing unexpectedly.
-        self._default_size = (420, 640)
+        self._default_size = (480, 640)
         self.setFixedSize(*self._default_size)
 
-        try:
-            shadow = QGraphicsDropShadowEffect(self)
-            shadow.setBlurRadius(32)
-            shadow.setOffset(0, 8)
-            shadow.setColor(QColor(0, 0, 0, 160))
-            self.container.setGraphicsEffect(shadow)
-        except Exception:
-            pass
+        # Fix 2026-12-16: KHÔNG gắn QGraphicsDropShadowEffect lên container.
+        # Effect cache nội dung widget thành pixmap và vẽ lại sai khi các
+        # widget con (ô nhập chat) co giãn theo nội dung -> tạo "bóng ma":
+        # chữ placeholder/text cũ ĐÈ LÊN chữ mới, nền cửa sổ dưới xuyên qua
+        # panel (WA_TranslucentBackground). Bỏ effect để Qt vẽ lại bình thường.
 
         
     def _paint_header_theme(self, header=None):
@@ -377,6 +374,13 @@ class ChatWidget(QWidget):
         
         title = QLabel(self._t('title').upper())
         self._title_label = title
+        # Event Tết: đeo 🏮 cạnh tên EDUBOT trong header (chỉ chữ, không thêm widget)
+        try:
+            from eduplay.core.event_theme import is_tet_event_active
+            if is_tet_event_active():
+                title.setText("🏮 " + title.text())
+        except Exception:
+            pass
         layout.addWidget(title)
         # Mau tieu de + nen header do _paint_header_theme quyet dinh de ca 2
         # theme deu tuong phan (chu de trang tren nen sam, chu dam tren nen
@@ -2216,7 +2220,17 @@ class ChatWidget(QWidget):
             pass
         try:
             if not getattr(self, "messages", None):
-                self.add_message("Edubot", self._t('welcome'), "ai")
+                _welcome = self._t('welcome')
+                # Event Tết Đinh Mùi 2027: thêm lời chúc Tết vào lời chào EDUBOT
+                try:
+                    from eduplay.core.event_theme import is_tet_event_active
+                    if is_tet_event_active():
+                        _tet_greet = self._t('event.tet.chat_greeting')
+                        if _tet_greet and _tet_greet != 'event.tet.chat_greeting':
+                            _welcome = _tet_greet + "\n\n" + _welcome
+                except Exception:
+                    pass
+                self.add_message("Edubot", _welcome, "ai")
         except Exception:
             pass
 
@@ -2441,51 +2455,51 @@ class ChatWidget(QWidget):
                 pass
             return fallback
         import threading
-        def _collect_whisper_keys():
-            keys = []
-            try:
-                from eduplay.core.settings_manager import SettingsManager
-                sm = SettingsManager()
-                single = str(sm.get("ai_settings.groq_api_key", "") or "").strip()
-                if single:
-                    keys.append(single)
-                multi = sm.get("ai_settings.groq_api_keys", "") or sm.get("ai_settings.groq_keys", "")
-                if isinstance(multi, list):
-                    for k in multi:
-                        k = str(k or "").strip()
-                        if k and k not in keys:
-                            keys.append(k)
-                elif isinstance(multi, str) and multi.strip():
-                    import re
-                    for part in re.split(r"[,;\s]+", multi.strip()):
-                        part = part.strip()
-                        if part and part not in keys:
-                            keys.append(part)
-            except Exception:
-                pass
+        def _vlog(msg: str) -> None:
+            """Fix 2026-12-17: log voice ra FILE - GUI mode không có stdout nên
+            các print [VOICE] trước đây mất hết, không chẩn đoán được lỗi ghi
+            âm trên bản build."""
             try:
                 import os as _os
-                for env_name in ("GROQ_API_KEY", "GROQ_KEY_1", "GROQ_KEY_2", "GROQ_KEY_3", "GROQ_KEY_4", "GROQ_KEY_5"):
-                    k = str(_os.getenv(env_name) or "").strip()
-                    if k and k not in keys:
-                        keys.append(k)
-                raw = str(_os.getenv("GROQ_API_KEYS") or "").strip()
-                if raw:
-                    import re
-                    for part in re.split(r"[,;\s]+", raw):
-                        part = part.strip()
-                        if part and part not in keys:
-                            keys.append(part)
+                _d = _os.path.join(
+                    _os.environ.get("LOCALAPPDATA", _os.path.expanduser("~")),
+                    "EduPlayStudio", "logs",
+                )
+                _os.makedirs(_d, exist_ok=True)
+                with open(_os.path.join(_d, "voice.log"), "a", encoding="utf-8", errors="replace") as _f:
+                    _f.write(f"[{__import__('time').strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
             except Exception:
                 pass
-            return keys
+
         def _run_voice():
             tmp_wav = None
             try:
                 import tempfile, os
                 from pathlib import Path
+                _vlog("=== bam mic, bat dau luong ghi am ===")
+                # Gateway AI (key Groq nam o server, app khong can key). Tao
+                # ngay tu dau de dung lai cho STT, va "lam am" server chay nen
+                # trong luc ghi am - Render free hay ngu nen lan goi STT dau
+                # tien de bi cham/ngat quang.
+                try:
+                    from eduplay.core.ai_service import AIService
+                    _svc_warm = getattr(self, "_voice_ai_service", None)
+                    if _svc_warm is None:
+                        _svc_warm = AIService()
+                        self._voice_ai_service = _svc_warm
+
+                    def _warmup_gateway():
+                        try:
+                            import urllib.request as _u
+                            _u.urlopen(str(_svc_warm._proxy_root_url()) + "/health", timeout=25).read(1)
+                        except Exception:
+                            pass
+                    threading.Thread(target=_warmup_gateway, daemon=True).start()
+                except Exception as _e_ai:
+                    _vlog(f"[VOICE] warmup gateway fail: {str(_e_ai)[:120]}")
                 tmp_wav = Path(tempfile.gettempdir()) / f"eduplay_voice_{os.getpid()}_{int(__import__('time').time()*1000)}.wav"
                 print("[VOICE] start recording", flush=True)
+                _vlog("[VOICE] start recording")
                 try:
                     self.voice_status_msg.emit(_t_voice("chat.voice.recording", "Dang ghi am..."))
                 except Exception:
@@ -2497,10 +2511,52 @@ class ChatWidget(QWidget):
                     import sounddevice as sd
                     import time as _time
                     import wave as _wave
-                    sr_rate = 16000
+                    _vlog("[VOICE] import sounddevice OK")
                     chunk_dur = 0.3
                     max_dur = 15.0
-                    chunks = []
+                    # Chọn thiết bị vào + sample rate THỰC SỰ mở được. Windows
+                    # đôi khi đặt thiết bị vào mặc định là thiết bị ảo (vd FxSound
+                    # AUX) -> mở lỗi PaErrorCode -9999 "format not supported".
+                    # Quét các thiết bị vào, dùng cái mở được thay vì hardcode.
+                    cand = []
+                    try:
+                        _di = sd.default.device[0]
+                        if _di is not None and int(_di) >= 0:
+                            cand.append(int(_di))
+                    except Exception:
+                        pass
+                    try:
+                        for _i, _d in enumerate(sd.query_devices()):
+                            if int(_d.get("max_input_channels") or 0) >= 1 and _i not in cand:
+                                cand.append(_i)
+                    except Exception:
+                        pass
+                    sd_dev = None
+                    sr_rate = 16000
+                    for _dev in cand:
+                        try:
+                            _r0 = int(round(float(sd.query_devices(_dev).get("default_samplerate") or 16000)))
+                        except Exception:
+                            _r0 = 16000
+                        for _rate in (_r0, 16000, 44100, 48000):
+                            try:
+                                rec = sd.rec(int(chunk_dur * _rate), samplerate=_rate,
+                                             channels=1, dtype='int16', device=_dev)
+                                sd.wait()
+                                sd_dev = _dev
+                                sr_rate = _rate
+                                break
+                            except Exception:
+                                continue
+                        if sd_dev is not None:
+                            break
+                    if sd_dev is None:
+                        raise RuntimeError("no_input_device")
+                    try:
+                        _vlog(f"[VOICE] dung device={sd_dev} rate={sr_rate} ({sd.query_devices(sd_dev)['name'][:40]})")
+                    except Exception:
+                        pass
+                    chunks = [rec]
                     start_t = _time.time()
                     silent_chunks = 0
                     print("[VOICE] recording via sounddevice (stoppable)", flush=True)
@@ -2511,7 +2567,7 @@ class ChatWidget(QWidget):
                         if _time.time() - start_t >= max_dur:
                             break
                         try:
-                            rec = sd.rec(int(chunk_dur * sr_rate), samplerate=sr_rate, channels=1, dtype='int16')
+                            rec = sd.rec(int(chunk_dur * sr_rate), samplerate=sr_rate, channels=1, dtype='int16', device=sd_dev)
                             sd.wait()
                         except Exception as e_chunk:
                             print(f"[VOICE] chunk failed: {str(e_chunk)[:100]}", flush=True)
@@ -2535,6 +2591,20 @@ class ChatWidget(QWidget):
                     if chunks:
                         import numpy as _np
                         data = _np.concatenate(chunks, axis=0)
+                        # Mic (nhat la laptop) thu rat nho -> Google STT "khong
+                        # hieu". Tang am luong theo do to trung binh (RMS) de cau
+                        # noi ro hon, dong thoi chan khong cho dinh vuot full-scale.
+                        try:
+                            _f = data.astype(_np.float32)
+                            _rms = float(_np.sqrt((_f ** 2).mean())) if data.size else 0.0
+                            _peak = float(_np.abs(_f).max()) if data.size else 0.0
+                            if _rms > 1.0 and _peak > 0.0:
+                                _gain = min(3000.0 / _rms, 32767.0 / _peak, 60.0)
+                                if _gain > 1.3:
+                                    data = _np.clip(_f * _gain, -32768, 32767).astype(_np.int16)
+                                _vlog(f"[VOICE] normalize gain={_gain:.1f} rms_truoc={_rms:.1f} peak_truoc={_peak:.0f}")
+                        except Exception:
+                            pass
                         with _wave.open(str(tmp_wav), "wb") as wf:
                             wf.setnchannels(1)
                             wf.setsampwidth(2)
@@ -2546,6 +2616,7 @@ class ChatWidget(QWidget):
                         raise RuntimeError("no_chunks")
                 except ImportError as e:
                     print(f"[VOICE] no sounddevice ({str(e)[:80]}), fallback sr.listen", flush=True)
+                    _vlog(f"[VOICE] import sounddevice FAIL: {str(e)[:200]}")
                     try:
                         import speech_recognition as sr
                         r = sr.Recognizer()
@@ -2565,6 +2636,7 @@ class ChatWidget(QWidget):
                         return
                     except Exception as e_sr:
                         print(f"[VOICE] mic record failed: {str(e_sr)[:150]}", flush=True)
+                        _vlog(f"[VOICE] mic record (sr) FAIL: {str(e_sr)[:300]}")
                         try:
                             self.voice_error_msg.emit(f"Voice loi mic: {str(e_sr)[:80]}")
                         except Exception:
@@ -2574,6 +2646,7 @@ class ChatWidget(QWidget):
                     # sounddevice lỗi (thiếu NumPy như log: "NumPy must be installed") hoặc no_chunks
                     # → fallback sr.listen thay vì báo lỗi ngay
                     print(f"[VOICE] sounddevice failed ({str(e_sr)[:100]}), fallback sr.listen", flush=True)
+                    _vlog(f"[VOICE] sounddevice FAIL: {str(e_sr)[:300]}")
                     try:
                         if tmp_wav.exists() and tmp_wav.stat().st_size > 1000:
                             recorded = True
@@ -2594,6 +2667,8 @@ class ChatWidget(QWidget):
                             print("[VOICE] recorded via microphone (sr fallback after sounddevice fail)", flush=True)
                         except ImportError as e2:
                             print(f"[VOICE] missing speech_recognition: {e2}", flush=True)
+                            _vlog(f"[VOICE] import speech_recognition (fallback 2) FAIL: {str(e2)[:300]}")
+                            _vlog(f"[VOICE] import speech_recognition FAIL: {str(e2)[:300]}")
                             try:
                                 self.voice_error_msg.emit(_t_voice("chat.voice.not_installed", "Thiet bi chua cai voice"))
                             except Exception:
@@ -2601,6 +2676,7 @@ class ChatWidget(QWidget):
                             return
                         except Exception as e_sr2:
                             print(f"[VOICE] mic record failed: {str(e_sr2)[:150]}", flush=True)
+                            _vlog(f"[VOICE] mic record (sr 2) FAIL: {str(e_sr2)[:300]}")
                             try:
                                 self.voice_error_msg.emit(f"Voice loi mic: {str(e_sr2)[:80]}")
                             except Exception:
@@ -2608,6 +2684,7 @@ class ChatWidget(QWidget):
                             return
                 if not recorded or not tmp_wav.exists():
                     print("[VOICE] no audio recorded", flush=True)
+                    _vlog("[VOICE] FAIL: khong ghi duoc audio")
                     try:
                         self.voice_error_msg.emit("Voice loi: no_audio")
                     except Exception:
@@ -2623,50 +2700,74 @@ class ChatWidget(QWidget):
                 except Exception:
                     pass
                 print(f"[VOICE] analyzing {tmp_wav} size={tmp_wav.stat().st_size if tmp_wav.exists() else 0}", flush=True)
-                # Google STT free, thử cả 5 ngôn ngữ (vi/en/fr/es/de), ưu tiên ngôn ngữ UI trước
+                _vlog(f"[VOICE] ghi am OK, phan tich {tmp_wav.name} size={tmp_wav.stat().st_size if tmp_wav.exists() else 0}")
                 text = ""
                 last_err = ""
+                # 1) Groq Whisper qua gateway AI (key Groq nam o SERVER, app khong
+                # can key). Nhanh + chinh xac hon Google Web Speech.
                 try:
-                    import speech_recognition as sr
-                    r = sr.Recognizer()
-                    with sr.AudioFile(str(tmp_wav)) as source:
-                        audio = r.record(source)
-                    _cur = str(getattr(self, 'language', 'vi') or 'vi').lower()[:2]
-                    _order = ["vi-VN", "en-US", "fr-FR", "es-ES", "de-DE"]
-                    _pref = {"vi": "vi-VN", "en": "en-US", "fr": "fr-FR", "es": "es-ES", "de": "de-DE"}.get(_cur)
-                    if _pref and _pref in _order:
-                        _order = [_pref] + [c for c in _order if c != _pref]
-                    print(f"[VOICE] Google STT free order={_order}", flush=True)
-                    for lang_code in _order:
-                        try:
-                            text2 = r.recognize_google(audio, language=lang_code)
-                            if str(text2 or "").strip():
-                                text = str(text2).strip()
-                                print(f"[VOICE] Google STT OK lang={lang_code} len={len(text)}", flush=True)
-                                break
-                        except Exception as e_one:
-                            try:
-                                import speech_recognition as _sr_one
-                                if isinstance(e_one, _sr_one.UnknownValueError):
-                                    continue
-                                last_err = str(e_one)[:150]
-                            except Exception:
-                                pass
-                            continue
-                    if not text and not last_err:
-                        last_err = "Nghe không rõ, nói to/rõ lại"
-                except Exception as e_google:
+                    from eduplay.core.ai_service import AIService
+                    _svc = getattr(self, "_voice_ai_service", None)
+                    if _svc is None:
+                        _svc = AIService()
+                        self._voice_ai_service = _svc
+                    _cur0 = str(getattr(self, 'language', 'vi') or 'vi').lower()[:2]
+                    _txt = _svc.transcribe_audio(tmp_wav, _cur0)
+                    if _txt:
+                        text = _txt
+                        print(f"[VOICE] Groq Whisper (gateway) OK lang={_cur0} len={len(text)}", flush=True)
+                        _vlog(f"[VOICE] Groq Whisper (gateway) OK len={len(text)}")
+                    else:
+                        print("[VOICE] Groq Whisper (gateway) tra ve rong", flush=True)
+                        _vlog("[VOICE] Groq Whisper (gateway) tra ve rong")
+                except Exception as _ge:
+                    print(f"[VOICE] Groq Whisper (gateway) fail: {str(_ge)[:150]}", flush=True)
+                    _vlog(f"[VOICE] Groq Whisper (gateway) fail: {str(_ge)[:150]}")
+                # 2) Google STT free (dự phòng khi gateway lỗi / trả rỗng).
+                if not text:
+                    # Google STT free, thử cả 5 ngôn ngữ (vi/en/fr/es/de), ưu tiên ngôn ngữ UI trước
                     try:
-                        import speech_recognition as _sr_err
-                        if isinstance(e_google, _sr_err.UnknownValueError):
+                        import speech_recognition as sr
+                        r = sr.Recognizer()
+                        with sr.AudioFile(str(tmp_wav)) as source:
+                            audio = r.record(source)
+                        _cur = str(getattr(self, 'language', 'vi') or 'vi').lower()[:2]
+                        _order = ["vi-VN", "en-US", "fr-FR", "es-ES", "de-DE"]
+                        _pref = {"vi": "vi-VN", "en": "en-US", "fr": "fr-FR", "es": "es-ES", "de": "de-DE"}.get(_cur)
+                        if _pref and _pref in _order:
+                            _order = [_pref] + [c for c in _order if c != _pref]
+                        print(f"[VOICE] Google STT free order={_order}", flush=True)
+                        for lang_code in _order:
+                            try:
+                                text2 = r.recognize_google(audio, language=lang_code)
+                                if str(text2 or "").strip():
+                                    text = str(text2).strip()
+                                    print(f"[VOICE] Google STT OK lang={lang_code} len={len(text)}", flush=True)
+                                    break
+                            except Exception as e_one:
+                                try:
+                                    import speech_recognition as _sr_one
+                                    if isinstance(e_one, _sr_one.UnknownValueError):
+                                        continue
+                                    last_err = str(e_one)[:150]
+                                except Exception:
+                                    pass
+                                continue
+                        if not text and not last_err:
                             last_err = "Nghe không rõ, nói to/rõ lại"
-                        elif isinstance(e_google, _sr_err.RequestError):
-                            last_err = f"Không gọi được Google STT (mạng): {str(e_google)[:80]}"
-                        else:
-                            last_err = str(e_google)[:200] or type(e_google).__name__
-                    except Exception:
-                        last_err = str(e_google)[:200] or "unknown"
-                    print(f"[VOICE] Google STT fail: {last_err}", flush=True)
+                        _vlog(f"[VOICE] STT ket qua: text_len={len(text)} last_err={last_err[:150]}")
+                    except Exception as e_google:
+                        try:
+                            import speech_recognition as _sr_err
+                            if isinstance(e_google, _sr_err.UnknownValueError):
+                                last_err = "Nghe không rõ, nói to/rõ lại"
+                            elif isinstance(e_google, _sr_err.RequestError):
+                                last_err = f"Không gọi được Google STT (mạng): {str(e_google)[:80]}"
+                            else:
+                                last_err = str(e_google)[:200] or type(e_google).__name__
+                        except Exception:
+                            last_err = str(e_google)[:200] or "unknown"
+                        print(f"[VOICE] Google STT fail: {last_err}", flush=True)
                 try:
                     if tmp_wav and tmp_wav.exists():
                         tmp_wav.unlink(missing_ok=True)

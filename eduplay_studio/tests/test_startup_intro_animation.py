@@ -30,14 +30,22 @@ class TestStartupIntroAnimation(unittest.TestCase):
         groups = getattr(screen, "_entrance_anim_refs", [])
         self.assertEqual(len(groups), 3)
 
-        for group in groups:
-            prop_names = []
+        # Hiệu ứng vào màn trượt dọc + mờ dần được vẽ bằng _CardEntranceEffect
+        # (thuộc tính offsetY / fadeOpacity) để không đụng layout và không lấn
+        # sang thẻ bên cạnh.
+        def _collect(group, out):
             for index in range(group.animationCount()):
                 animation = group.animationAt(index)
-                if hasattr(animation, "propertyName"):
-                    prop_names.append(bytes(animation.propertyName()).decode("utf-8"))
-            self.assertIn("opacity", prop_names)
-            self.assertIn("pos", prop_names)
+                if hasattr(animation, "animationCount"):
+                    _collect(animation, out)
+                elif hasattr(animation, "propertyName"):
+                    out.append(bytes(animation.propertyName()).decode("utf-8"))
+
+        for group in groups:
+            prop_names = []
+            _collect(group, prop_names)
+            self.assertIn("fadeOpacity", prop_names)
+            self.assertIn("offsetY", prop_names)
 
     def test_startup_credits_sequence_keeps_title_pixmap_for_smooth_scaling(self):
         from eduplay.ui.main_window import MainWindow

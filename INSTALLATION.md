@@ -2,7 +2,7 @@
 
 # 📥 Installation Guide
 
-### EduPlay Studio 1.0.0 (official release) · Windows 10/11
+### EduPlay Studio 1.0.1 (official release) · Windows 10/11
 
 <p>
   <img src="https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="windows"/>
@@ -41,7 +41,7 @@
 | **Microphone** | Optional — for voice input in chat | — |
 
 > [!NOTE]
-> EduPlay Studio **only supports Windows** in version 1.0.0. macOS/Linux are untested.
+> EduPlay Studio **only supports Windows** in version 1.0.1. macOS/Linux are untested.
 
 ---
 
@@ -126,7 +126,7 @@ the exact order implemented in code: Any-API → Nvidia → Gemini → Qwen-UntU
 UncloseAI → Empero — step-by-step status is shown in chat.
 
 While Edubot works, every phase has in-chat effects (3-dot bubble + status line:
-*authenticating device → thinking → trying model → executing command*) and no junk
+*connecting to the server → thinking → trying model → executing command*) and no junk
 messages — only the final result becomes a message.
 
 AI memory (user portrait + last 5 messages per session) lives at
@@ -138,7 +138,6 @@ in chat) to start fresh.
 
 - OpenAI/Gemini keys entered by you are stored **locally**, never committed to git.
 - When sharing logs/screenshots, **mask the keys**.
-- Device registration token lives at `Documents\EduPlay\Settings\ai_proxy_token.txt`.
 
 </details>
 
@@ -190,7 +189,7 @@ HKCU\Software\Microsoft\Office\PowerPoint\Addins\EduPlay.PowerPointAddin.Connect
 
 ```powershell
 .\build_installer.bat
-# → installer\EduPlay-Studio-v1.0.0-Setup.exe
+# → installer\EduPlay-Studio-1.0.1-Official-Setup.exe
 ```
 
 | Installer option | Description |
@@ -214,7 +213,7 @@ The uninstaller asks twice:
 1. **Delete settings/cache?** → `Documents\EduPlay\PublishCache`, `%LOCALAPPDATA%\EduPlayStudio` (including `logs\`), ...
 2. **Delete projects?** → `Documents\EduPlay\Projects` & `Exports`
 
-> ⚠️ `Documents\EduPlay\Settings` (containing `ai_proxy_token`) is **only deleted when you choose a clean uninstall (both = Yes)** — the app then also sends a server command to delete the device key, so a reinstall issues a new one.
+> ⚠️ `Documents\EduPlay\Settings` is **only deleted when you choose a clean uninstall (both = Yes)**.
 
 ---
 
@@ -234,10 +233,9 @@ The uninstaller asks twice:
 
 - Check your internet connection (Edubot is the **only** feature that needs Internet).
 - On first use the server may be waking up — wait a few seconds and send again.
-- Watch the status line in chat (each phase: authentication, thinking, model, execution
+- Watch the status line in chat (each phase: connection, thinking, model, execution
   has its own effect).
 - Press **Test AI Server** in **Settings → AI** for a quick check.
-- Restart the app to register the device again.
 - Deep tracing: `[AI-STEP]` logs in `%LOCALAPPDATA%\EduPlayStudio\logs\run.log`.
 - All other features (question editing, HTML export, web publishing) work normally.
 

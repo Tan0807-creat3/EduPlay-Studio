@@ -5,7 +5,8 @@ Player Screen - Screen for playing games
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
                                QLabel, QFrame, QFileDialog, QMessageBox, QSizePolicy,
                                QScrollArea, QGridLayout)
-from PySide6.QtCore import Signal, Qt, QUrl, QTimer
+from PySide6.QtCore import Signal, Qt, QUrl, QTimer, Property
+from PySide6.QtGui import QPainter
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from pathlib import Path
 from datetime import datetime
@@ -24,6 +25,10 @@ class PlayerScreen(QWidget):
     def __init__(self):
         super().__init__()
         self.current_game_path = None
+        self._tet_phase = 0.0
+        self._tet_anim = None
+        self._tet_timer = None
+        self._tet_items = []
         self.project_manager = None
         self._project_preview_map = {}
         self._project_meta_map = {}
@@ -39,6 +44,7 @@ class PlayerScreen(QWidget):
             self.language = 'en'
             self.theme = 'dark'
         self.init_ui()
+        self._init_tet_decoration()
 
     def _t(self, key: str, fallback: str) -> str:
         try:
@@ -51,6 +57,60 @@ class PlayerScreen(QWidget):
             pass
         return fallback
     
+
+    def _init_tet_decoration(self):
+        try:
+            from eduplay.core.event_theme import is_tet_event_active
+            if not is_tet_event_active():
+                return
+            self._tet_items = [
+                ("tl", "tet_lantern.png", 44, 0.60, 0.0),
+                ("tr", "tet_lantern.png", 44, 0.60, 0.0),
+                ("bl", "tet_blossom.png", 22, 0.45, -8.0),
+                ("br", "tet_cherry.png", 22, 0.45, 10.0),
+                ("ml", "tet_red_envelope.png", 20, 0.38, 0.0),
+                ("mr", "tet_red_envelope.png", 20, 0.38, 0.0),
+                ("tl2", "tet_blossom.png", 16, 0.45, 8.0),
+                ("tr2", "tet_blossom.png", 16, 0.45, -8.0),
+            ]
+            from PySide6.QtCore import QPropertyAnimation, QEasingCurve
+            def _get():
+                return self._tet_phase
+            def _set(v):
+                self._tet_phase = float(v)
+                try:
+                    self.update()
+                except Exception:
+                    pass
+            setattr(type(self), "_tetPhasePL", Property(float, _get, _set))
+            self._tet_anim = QPropertyAnimation(self, b"_tetPhasePL", self)
+            self._tet_anim.setDuration(7500)
+            self._tet_anim.setStartValue(0.0)
+            self._tet_anim.setEndValue(6.2832)
+            self._tet_anim.setLoopCount(-1)
+            self._tet_anim.setEasingCurve(QEasingCurve.Type.Linear)
+            self._tet_anim.start()
+        except Exception:
+            self._tet_anim = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        items = getattr(self, "_tet_items", None)
+        if not items:
+            return
+        try:
+            from eduplay.core.event_theme import paint_tet_corners
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            paint_tet_corners(p, self.width(), self.height(), items, float(getattr(self, "_tet_phase", 0.0)))
+            try:
+                from eduplay.core.event_theme import paint_tet_petals
+                paint_tet_petals(p, self.width(), self.height(), float(getattr(self, "_tet_phase", 0.0)), count=6, alpha=0.28)
+            except Exception:
+                pass
+            p.end()
+        except Exception:
+            pass
     def init_ui(self):
         """Initialize the UI"""
         layout = QVBoxLayout()
@@ -183,7 +243,7 @@ class PlayerScreen(QWidget):
         except Exception:
             self._web_zoom_timer = None
         try:
-            from PySide6.QtGui import QColor
+            from PySide6.QtGui import QPainter, QColor
             theme = getattr(self, "theme", "dark")
             bg = QColor(2, 6, 23) if theme == "dark" else QColor(230, 247, 255)
             try:

@@ -1307,5 +1307,8 @@
   "editor.export_exam_notice_text": "Hiện tại phần mềm xuất đề thi theo một định dạng đề kiểm tra cơ bản, quen thuộc với giáo viên Việt Nam: phần đề trống để in phát cho học sinh và bảng đáp án kèm thang điểm ở cuối file.\n\nBạn bấm «Đồng ý» để chọn nơi lưu file Word nhé.",
   "editor.export_exam_notice_agree": "Đồng ý",
   "editor.export_exam_notice_close": "Để sau",
-  "editor.export_exam_notice_never": "Không hiện lại nữa"
+  "editor.export_exam_notice_never": "Không hiện lại nữa",
+  "event.tet.banner_title": "Chúc Mừng Năm Mới Đinh Mùi 2027",
+  "event.tet.banner_sub": "Năm con Dê — mùng 1 Tết là ngày 06/02/2027. Chúc bạn một năm rực rỡ như hoa mai!",
+  "event.tet.chat_greeting": "🏮 Chúc bạn năm mới Đinh Mùi an khang, thịnh vượng!"
 }

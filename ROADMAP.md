@@ -1,7 +1,7 @@
 # Roadmap
 
-EduPlay Studio **1.0.0 (official release, 2026-11-21)** — the release cycle ran
-through `alpha → beta → rc1 → rc2 → official`. The current feature list is in
+EduPlay Studio **1.0.1 (official release, 2026-12-12)** — the 1.0.0 release cycle
+ran through `alpha → beta → rc1 → rc2 → official`. The current feature list is in
 the [README](README.md) (the *Full feature list* section). The roadmap below
 covers directions for the next versions; scope and order may change.
 

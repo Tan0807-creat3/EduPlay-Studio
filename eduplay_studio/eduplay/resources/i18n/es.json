@@ -1307,5 +1307,8 @@
   "editor.export_exam_notice_text": "Actualmente la aplicación exporta los exámenes en un formato básico de prueba, familiar para los profesores vietnamitas: una hoja de examen en blanco para imprimir y una tabla de respuestas con la puntuación al final del archivo.\n\nPulsa «Aceptar» para elegir dónde guardar el archivo de Word.",
   "editor.export_exam_notice_agree": "Aceptar",
   "editor.export_exam_notice_close": "Más tarde",
-  "editor.export_exam_notice_never": "No volver a mostrar"
+  "editor.export_exam_notice_never": "No volver a mostrar",
+  "event.tet.banner_title": "¡Feliz Año Nuevo Lunar 2027!",
+  "event.tet.banner_sub": "Año de la Cabra — el Año Nuevo cae el 6 de febrero de 2027. ¡Que tu año brille como la flor del albaricoquero!",
+  "event.tet.chat_greeting": "🏮 ¡Feliz Año Nuevo Lunar — el Año de la Cabra!"
 }

@@ -199,8 +199,6 @@ class AIService:
         self._last_log_text = None
         self._last_log_ts = 0.0
         self._device_id_cache = None
-        self._machine_fingerprint_cache = None
-        self._device_key_cache = None
         print(f"[AI-INIT] Base URL: {self.base_url}")
         print(f"[AI-INIT] Default Model: {self.default_model}")
 
@@ -280,9 +278,6 @@ class AIService:
             pass
         return d
 
-    def _token_cache_path(self) -> Path:
-        return self._settings_dir() / "ai_proxy_token.txt"
-
     def _device_id(self) -> str:
         if self._device_id_cache:
             return self._device_id_cache
@@ -302,126 +297,6 @@ class AIService:
         did = "dev_" + hashlib.sha256(raw).hexdigest()[:32]
         self._device_id_cache = did
         return did
-
-    def _machine_fingerprint(self) -> str:
-        if self._machine_fingerprint_cache:
-            return self._machine_fingerprint_cache
-        parts = []
-        for getter in (
-            lambda: platform.node(),
-            lambda: platform.machine(),
-            lambda: platform.platform(),
-            lambda: getpass.getuser(),
-            lambda: uuid.getnode(),
-        ):
-            try:
-                parts.append(str(getter() or "").strip())
-            except Exception:
-                parts.append("")
-        raw = "|".join(parts).encode("utf-8", errors="ignore")
-        fp = "mfp_" + hashlib.sha256(raw).hexdigest()
-        self._machine_fingerprint_cache = fp
-        return fp
-
-    def _device_key(self) -> str:
-        if self._device_key_cache:
-            return self._device_key_cache
-        cfg_mgr = self._get_settings_manager()
-        current_fp = self._machine_fingerprint()
-        if cfg_mgr is not None:
-            try:
-                saved = str(cfg_mgr.get("device_auth.device_key", "") or "").strip()
-            except Exception:
-                saved = ""
-            try:
-                saved_fp = str(cfg_mgr.get("device_auth.machine_fingerprint", "") or "").strip()
-            except Exception:
-                saved_fp = ""
-            if saved and (not saved_fp or saved_fp == current_fp):
-                self._device_key_cache = saved
-                return saved
-        seed = f"{current_fp}|{uuid.uuid4().hex}|{time.time()}"
-        device_key = "dkey_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()
-        self._device_key_cache = device_key
-        if cfg_mgr is not None:
-            try:
-                cfg_mgr.set("device_auth.device_key", device_key)
-            except Exception:
-                pass
-            try:
-                cfg_mgr.set("device_auth.machine_fingerprint", current_fp)
-            except Exception:
-                pass
-        return device_key
-
-    def _load_cached_proxy_token(self) -> str:
-        p = self._token_cache_path()
-        try:
-            if not p.exists():
-                return ""
-        except Exception:
-            return ""
-        try:
-            raw = p.read_text(encoding="utf-8", errors="ignore").strip()
-        except Exception:
-            return ""
-        if not raw:
-            return ""
-        if raw.startswith("plain:"):
-            return str(raw.split("plain:", 1)[1] or "").strip()
-        if raw.startswith("enc_v1:"):
-            b64 = str(raw.split("enc_v1:", 1)[1] or "").strip()
-            if not b64:
-                return ""
-            try:
-                blob = base64.b64decode(b64)
-            except Exception:
-                return ""
-            try:
-                from eduplay.core.dpapi import unprotect as _dpapi_unprotect
-            except Exception:
-                _dpapi_unprotect = None  # type: ignore
-            if _dpapi_unprotect is None:
-                return ""
-            try:
-                plain = _dpapi_unprotect(blob).decode("utf-8", errors="ignore")
-            except Exception:
-                return ""
-            return str(plain or "").strip()
-        return ""
-
-    def _save_cached_proxy_token(self, token: str) -> None:
-        t = str(token or "").strip()
-        if not t:
-            return
-        p = self._token_cache_path()
-        try:
-            from eduplay.core.dpapi import protect as _dpapi_protect
-        except Exception:
-            _dpapi_protect = None  # type: ignore
-        if _dpapi_protect is None or sys.platform != "win32":
-            try:
-                p.write_text("plain: " + t, encoding="utf-8")
-            except Exception:
-                pass
-            return
-        try:
-            blob = _dpapi_protect(t.encode("utf-8"))
-            b64 = base64.b64encode(blob).decode("ascii")
-            p.write_text("enc_v1: " + b64, encoding="utf-8")
-        except Exception:
-            try:
-                p.write_text("plain: " + t, encoding="utf-8")
-            except Exception:
-                pass
-
-    def _clear_cached_proxy_token(self) -> None:
-        p = self._token_cache_path()
-        try:
-            if p.exists():
-                p.unlink()
-        except Exception:
-            pass
 
     def _try_empero_fallback(self, messages: List[Dict[str, Any]], progress_cb: Optional[Callable] = None) -> str:
         if AIService._fallback_is_dead("Empero"):
@@ -460,7 +335,6 @@ class AIService:
                 # Tạm đổi base_url sang Empero để dùng cùng logic proxy (nếu Empero hỗ trợ OpenAI compat)
                 # Empero là OpenAI-compatible, không cần token proxy, dùng dummy key
                 orig_base = self.base_url
-                orig_token = self._get_proxy_token()
                 try:
                     # Dùng Empero base
                     self.base_url = self.EMPERO_BASE_URL.rstrip("/") + "/v1"
@@ -1040,63 +914,86 @@ class AIService:
             for marker in ("server_starting", "warming", "cold start", "booting")
         )
 
-    def _register_proxy_token(self, progress_cb: Optional[Callable] = None) -> str:
-        device_id = self._device_id()
-        payload = {
-            "device_id": device_id,
-            "device_key": self._device_key(),
-            "machine_fingerprint": self._machine_fingerprint(),
-            "platform": str(platform.platform() or ""),
-            "app_id": "eduplay-studio",
-        }
-        endpoints = []
-        try:
-            root = self._proxy_root_url().rstrip("/")
-        except Exception:
-            root = ""
-        if not root:
-            return ""
-        endpoints.append((root + "/device/register", payload))
-        endpoints.append((root + "/register", {"device_id": device_id}))
+    def transcribe_audio(self, audio_path, language: str = "vi", timeout: int = 60) -> str:
+        """Gửi file ghi âm lên gateway AI để nhận text (speech-to-text).
 
-        for index, (url, body) in enumerate(endpoints):
-            for attempt in range(self.SERVER_WAKEUP_MAX_ATTEMPTS):
-                try:
-                    resp = AIService._http_post(url, json=body, timeout=(5, 25))
-                except requests.exceptions.RequestException:
-                    resp = None
-                if resp is None:
-                    if attempt < (self.SERVER_WAKEUP_MAX_ATTEMPTS - 1):
-                        self._notify_progress(progress_cb, self._server_wakeup_message())
-                        time.sleep(self.SERVER_WAKEUP_RETRY_SECONDS)
-                        continue
-                    break
-                if resp.status_code == 404 and index == 0:
-                    break
-                if resp.status_code != 200:
-                    try:
-                        detail = resp.text or ""
-                    except Exception:
-                        detail = ""
-                    if self._response_indicates_wakeup(resp.status_code, detail) and attempt < (self.SERVER_WAKEUP_MAX_ATTEMPTS - 1):
-                        self._notify_progress(progress_cb, self._server_wakeup_message())
-                        time.sleep(self.SERVER_WAKEUP_RETRY_SECONDS)
-                        continue
-                    break
+        Dùng Groq Whisper (whisper-large-v3-turbo) với key Groq nằm ở SERVER
+        (proxy round-robin nhiều key), nên app KHÔNG cần key. Chỉ gửi device id
+        định danh, không sinh hay đăng ký key thiết bị.
+
+        Trả về chuỗi text (rỗng nếu server trả rỗng). Thử lại vài lần để không
+        bị ngắt quãng. Ném exception khi vẫn lỗi để nơi gọi tự quyết định fallback.
+        """
+        import os as _os
+
+        try:
+            path = str(audio_path or "").strip()
+        except Exception:
+            path = ""
+        if not path or not _os.path.exists(path):
+            return ""
+        try:
+            with open(path, "rb") as fh:
+                audio_bytes = fh.read()
+        except Exception:
+            return ""
+        if not audio_bytes:
+            return ""
+
+        api_url = f"{self.base_url}/audio/transcriptions"
+        lang = self._normalize_lang_code(language or "vi")
+
+        def _headers():
+            return {
+                "X-Device-Id": self._device_id(),
+            }
+
+        def _form():
+            form = {
+                "model": "whisper-large-v3-turbo",
+                "language": lang,
+                "response_format": "json",
+            }
+            if lang == "vi":
+                # Gợi ý ngữ cảnh tiếng Việt giúp giảm lỗi nhận dạng.
+                form["prompt"] = "Hội thoại tiếng Việt về bài giảng và trò chơi học tập."
+            return form
+
+        attempts = max(1, int(self.SERVER_WAKEUP_MAX_ATTEMPTS))
+        last_detail = ""
+        for attempt in range(attempts):
+            try:
+                resp = AIService._http_post(
+                    api_url,
+                    headers=_headers(),
+                    data=_form(),
+                    files={"file": ("audio.wav", audio_bytes, "audio/wav")},
+                    timeout=(10, timeout),
+                )
+            except requests.exceptions.RequestException as e:
+                last_detail = str(e)[:200]
+                if attempt < attempts - 1:
+                    time.sleep(self.SERVER_WAKEUP_RETRY_SECONDS)
+                    continue
+                raise RuntimeError(f"network_error: {last_detail}")
+            if resp is None:
+                last_detail = "no_response"
+                if attempt < attempts - 1:
+                    time.sleep(self.SERVER_WAKEUP_RETRY_SECONDS)
+                    continue
+                raise RuntimeError(last_detail)
+            if resp.status_code == 200:
                 try:
                     data = resp.json()
                 except Exception:
                     data = {}
-                token = ""
-                try:
-                    token = str((data or {}).get("access_token") or (data or {}).get("token") or "").strip()
-                except Exception:
-                    token = ""
-                if token:
-                    self._save_cached_proxy_token(token)
-                    return token
-                break
-        return ""
+                return str((data or {}).get("text") or "").strip()
+            try:
+                last_detail = (resp.text or "")[:200]
+            except Exception:
+                last_detail = ""
+            raise RuntimeError(f"http_{resp.status_code}: {last_detail}")
+        raise RuntimeError(f"transcribe_failed: {last_detail}")
 
     def _normalize_lang_code(self, language: str) -> str:
         try:
@@ -1534,15 +1431,6 @@ class AIService:
             + "\n" + app_details_en + "\n" + base_tool_rules + question_rules + "\n" + dedup_rules_en + "\n" + internet_and_image_rules
         )
 
-    def _get_proxy_token(self) -> str:
-        try:
-            cached = self._load_cached_proxy_token()
-            if cached and str(cached).strip():
-                return str(cached).strip()
-        except Exception:
-            pass
-        return ""
-
     def _should_use_proxy(self) -> bool:
         try:
             base = str(self.base_url or "").strip().rstrip("/")
@@ -1552,7 +1440,7 @@ class AIService:
 
     def check_ready_fast(self) -> bool:
         try:
-            return bool(self._should_use_proxy() and self._device_key())
+            return bool(self._should_use_proxy())
         except Exception:
             return False
 
@@ -1590,10 +1478,6 @@ class AIService:
             self.is_ready = False
             return False
         show_progress("Đang chuẩn bị kết nối AI server...", 20)
-        if not self._device_key():
-            show_progress("Không tạo được device key", 100)
-            self.is_ready = False
-            return False
         self.is_ready = True
         show_progress("AI server sẵn sàng", 100)
         return True
@@ -1758,12 +1642,6 @@ class AIService:
             return "AI service not ready"
 
         if self._should_use_proxy():
-            token = self._get_proxy_token()
-            if not token:
-                self._notify_progress(progress_cb, "Đang gọi AI, xác thực thiết bị...")
-                token = self._register_proxy_token(progress_cb=progress_cb)
-            if not token:
-                return "Không thể xác thực thiết bị với AI server. Hãy kiểm tra server và thử lại."
             try:
                 from eduplay.core.settings_manager import SettingsManager
                 timeout_sec = int(SettingsManager().get("ai_settings.request_timeout_sec", 180) or 180)
@@ -1830,11 +1708,8 @@ class AIService:
                 _compound_fallback_chain = []
             try:
                 headers = {
-                    "Authorization": f"Bearer {token}",
                     "Content-Type": "application/json",
                     "X-Device-Id": self._device_id(),
-                    "X-Device-Key": self._device_key(),
-                    "X-Machine-Fingerprint": self._machine_fingerprint(),
                 }
                 api_url = f"{self.base_url}/chat/completions"
                 for attempt in range(self.SERVER_WAKEUP_MAX_ATTEMPTS):
@@ -1921,12 +1796,6 @@ class AIService:
                     except Exception:
                         detail = ""
                     if resp.status_code in (401, 403):
-                        self._clear_cached_proxy_token()
-                        if attempt == 0:
-                            token = self._register_proxy_token(progress_cb=progress_cb)
-                            if token:
-                                headers["Authorization"] = f"Bearer {token}"
-                                continue
                         if "missing_device_id" in detail:
                             return "AI server lỗi: thiếu device ID. Liên hệ support."
                         if "unauthorized" in detail:

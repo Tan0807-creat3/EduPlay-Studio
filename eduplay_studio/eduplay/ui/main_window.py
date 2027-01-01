@@ -146,6 +146,132 @@ class _BackgroundWorker(QObject):
         _run_log(f"worker emit done: {self._label}")
 
 
+class _TetCreditsOverlay(QWidget):
+    """Trang trí Tết nhẹ cho màn Danh đề ghi công (event-gated)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._phase = 0.0
+        self._petals = []
+        self._last_t = None
+        self._rng_seeded = False
+        try:
+            self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+            self.setStyleSheet("background: transparent;")
+        except Exception:
+            pass
+        self._timer = QTimer(self)
+        self._timer.setInterval(33)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start()
+
+    def _ensure_petals(self):
+        if self._petals:
+            return
+        try:
+            import random
+            W = max(300, self.width())
+            H = max(300, self.height())
+            kinds = [
+                "tet_petal_peach.png", "tet_petal_pink.png",
+                "tet_petal_light.png", "tet_petal_round.png",
+            ]
+            for _ in range(26):
+                self._petals.append({
+                    "x": random.uniform(0, W),
+                    "y": random.uniform(-H, H),
+                    "vx": random.uniform(-18, 18),
+                    "vy": random.uniform(28, 55),
+                    "rot": random.uniform(0, 360),
+                    "vr": random.uniform(-60, 60),
+                    "size": random.randint(12, 22),
+                    "opacity": random.uniform(0.28, 0.55),
+                    "sway": random.uniform(0.6, 1.4),
+                    "phase": random.uniform(0, 6.2832),
+                    "kind": random.choice(kinds),
+                })
+        except Exception:
+            self._petals = []
+
+    def _tick(self):
+        try:
+            import math, time as _time, random
+            now = _time.monotonic()
+            last = self._last_t
+            dt = 0.033 if last is None else max(0.0, min(0.08, now - last))
+            self._last_t = now
+            self._phase += dt
+            self._ensure_petals()
+            H = max(200, self.height())
+            W = max(200, self.width())
+            for pt in self._petals:
+                pt["phase"] = pt.get("phase", 0.0) + dt * pt.get("sway", 1.0)
+                pt["x"] = pt.get("x", 0.0) + (pt.get("vx", 0.0) + math.sin(pt["phase"]) * 14.0) * dt
+                pt["y"] = pt.get("y", 0.0) + pt.get("vy", 35.0) * dt
+                pt["rot"] = pt.get("rot", 0.0) + pt.get("vr", 30.0) * dt
+                if pt["y"] > H + 30:
+                    pt["y"] = random.uniform(-120, -20)
+                    pt["x"] = random.uniform(0, W)
+            self.update()
+        except Exception:
+            pass
+
+    def paintEvent(self, event):
+        try:
+            from eduplay.core.event_theme import is_tet_event_active, load_tet_pixmap, paint_tet_corners
+        except Exception:
+            return
+        if not is_tet_event_active():
+            return
+        try:
+            import math
+            from PySide6.QtGui import QRadialGradient, QBrush
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            W, H = self.width(), self.height()
+            phase = self._phase
+
+            # vầng sáng ấm nhẹ
+            glow = QRadialGradient(W * 0.5, H * 0.18, max(W, H) * 0.45)
+            glow.setColorAt(0.0, QColor(255, 215, 120, 28))
+            glow.setColorAt(0.5, QColor(255, 160, 60, 12))
+            glow.setColorAt(1.0, QColor(255, 120, 40, 0))
+            p.fillRect(0, 0, W, H, QBrush(glow))
+
+            # đèn lồng 2 góc trên + hoa góc dưới (nhẹ)
+            items = [
+                {"kind": "tet_lantern.png", "x": 18, "y": 10, "size": 64, "anchor": "tl",
+                 "opacity": 0.90, "bob": 4.0, "sway": 4.0, "phase": 0.0},
+                {"kind": "tet_lantern.png", "x": 18, "y": 10, "size": 64, "anchor": "tr",
+                 "opacity": 0.90, "bob": 4.0, "sway": -4.0, "phase": 1.2},
+                {"kind": "tet_blossom.png", "x": 14, "y": 14, "size": 40, "anchor": "bl",
+                 "opacity": 0.55, "rotate": -8, "bob": 2.0, "sway": 2.0, "phase": 0.5},
+                {"kind": "tet_cherry.png", "x": 14, "y": 14, "size": 36, "anchor": "br",
+                 "opacity": 0.55, "rotate": 10, "bob": 2.0, "sway": -2.0, "phase": 0.9},
+            ]
+            paint_tet_corners(p, W, H, items, phase=phase)
+
+            # cánh hoa rơi nhẹ nền
+            for pt in self._petals:
+                ppm = load_tet_pixmap(pt.get("kind", "tet_petal_peach.png"))
+                if ppm is None or ppm.isNull():
+                    continue
+                psz = int(pt.get("size", 16))
+                spm = ppm.scaled(psz, psz, Qt.AspectRatioMode.KeepAspectRatio,
+                                 Qt.TransformationMode.SmoothTransformation)
+                p.save()
+                p.setOpacity(float(pt.get("opacity", 0.35)))
+                p.translate(pt["x"] + psz / 2, pt["y"] + psz / 2)
+                p.rotate(float(pt.get("rot", 0.0)))
+                p.drawPixmap(QRect(-psz // 2, -psz // 2, psz, psz), spm)
+                p.restore()
+            p.end()
+        except Exception:
+            pass
+
+
 class _StartupBoundaryWipeEffect(QGraphicsEffect):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -2014,7 +2140,15 @@ class MainWindow(QMainWindow):
             from eduplay.core.i18n import I18n
             lang = self.settings_manager.get_language() if self.settings_manager else 'en'
             key_map = {"home": "title.home", "new_project": "title.new_project", "browser": "title.browser", "player": "title.player", "editor": "title.editor"}
-            self.setWindowTitle(I18n.t(key_map.get(screen_name, "title.home"), lang))
+            _title = I18n.t(key_map.get(screen_name, "title.home"), lang)
+            # Event Tết Đinh Mùi 2027: đeo 🏮 lên tiêu đề cửa sổ
+            try:
+                from eduplay.core.event_theme import is_tet_event_active
+                if is_tet_event_active():
+                    _title = "🏮 " + _title
+            except Exception:
+                pass
+            self.setWindowTitle(_title)
         except Exception:
             self.setWindowTitle("EduPlay Studio")
 
@@ -2168,6 +2302,17 @@ class MainWindow(QMainWindow):
             in_startup = not bool(getattr(self, "_startup_home_fade_done", False))
         except Exception:
             in_startup = False
+        # Vao Home (sau khoi dong): dat 3 the ve trang thai an + tut xuong NGAY,
+        # TRUOC khi man hinh lo ra. Neu chi de animate_cards_entrance tu lo thi
+        # nguoi dung se thay 3 the dung san o vi tri cuoi roi moi chay hieu ung
+        # (dung cho MOI duong vao Home, ke ca bam lai nut Home khi dang o Home).
+        if screen_name == "home" and not in_startup:
+            try:
+                home = getattr(self, "home_screen", None)
+                if home is not None and hasattr(home, "prepare_cards_entrance"):
+                    home.prepare_cards_entrance()
+            except Exception:
+                pass
         if index == current_index:
             self._finalize_screen_switch(screen_name)
             return
@@ -2179,6 +2324,13 @@ class MainWindow(QMainWindow):
             self.stacked_widget.setCurrentIndex(index)
             self._finalize_screen_switch(screen_name)
             return
+        # Fade out home cards when leaving home screen
+        try:
+            home = getattr(self, "home_screen", None)
+            if home is not None and screen_name != "home" and hasattr(home, "fade_out_cards"):
+                home.fade_out_cards()
+        except Exception:
+            pass
         # Chuyen man hinh: dung MOT lop mau phu fade (re) thay vi fade ca
         # stacked widget. Ap dung cho MOI duong ke ca qua Trang chu - truoc
         # day duong nay khong co hieu ung nên kiem cam rat gap.
@@ -4835,6 +4987,19 @@ QLabel {
             self._startup_overlay = overlay
             self._startup_force_credits = bool(force_credits)
             self._startup_theme = theme
+            # Trang trí Tết nhẹ (event-gated)
+            try:
+                from eduplay.core.event_theme import is_tet_event_active as _tet_active
+                if _tet_active():
+                    _tet_ov = _TetCreditsOverlay(overlay)
+                    _tet_ov.setGeometry(overlay.rect())
+                    _tet_ov.show()
+                    _tet_ov.lower()
+                    self._startup_tet_overlay = _tet_ov
+                else:
+                    self._startup_tet_overlay = None
+            except Exception:
+                self._startup_tet_overlay = None
             try:
                 from PySide6.QtGui import QPixmap
                 icon_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../resources/icons/icon.png"))
@@ -5041,7 +5206,25 @@ QLabel {
                 except Exception:
                     pass
                 self._startup_title_timer = None
+            if getattr(self, "_startup_tet_overlay", None):
+                try:
+                    t = self._startup_tet_overlay
+                    if hasattr(t, "_timer") and t._timer:
+                        t._timer.stop()
+                    t.hide()
+                    t.deleteLater()
+                except Exception:
+                    pass
+                self._startup_tet_overlay = None
             if getattr(self, "_startup_overlay", None):
+                try:
+                    # An 3 the trang chu TRUOC khi go overlay de khong thay the
+                    # nam san o vi tri cuoi roi moi chay hieu ung vao man.
+                    home = getattr(self, "home_screen", None)
+                    if home is not None and hasattr(home, "prepare_cards_entrance"):
+                        home.prepare_cards_entrance()
+                except Exception:
+                    pass
                 try:
                     self._startup_overlay.hide()
                     self._startup_overlay.deleteLater()
@@ -6050,6 +6233,19 @@ QLabel {
             credits.setGeometry(start_x, h, cw, ch)
             credits.show()
             self._startup_credits_widget = credits
+            try:
+                tet = getattr(self, "_startup_tet_overlay", None)
+                if tet is not None:
+                    tet.lower()
+                credits.raise_()
+                logo_lbl = getattr(self, "_startup_logo_label", None)
+                title_lbl = getattr(self, "_startup_title_label", None)
+                if logo_lbl is not None:
+                    logo_lbl.raise_()
+                if title_lbl is not None:
+                    title_lbl.raise_()
+            except Exception:
+                pass
             boundary_y = None
             try:
                 title = getattr(self, "_startup_title_label", None)
@@ -16663,4 +16859,5 @@ QLabel {
 """
 Nguyen-Thanh-Tan ¬_¬
 """
+
 

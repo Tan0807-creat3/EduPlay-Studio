@@ -1307,5 +1307,8 @@
   "editor.export_exam_notice_text": "The app currently exports exams in one basic test-paper format, familiar to Vietnamese teachers: a blank exam sheet to print and hand out, plus an answer key with a marking guide at the end of the file.\n\nClick \"Agree\" to choose where to save the Word file.",
   "editor.export_exam_notice_agree": "Agree",
   "editor.export_exam_notice_close": "Later",
-  "editor.export_exam_notice_never": "Don't show again"
+  "editor.export_exam_notice_never": "Don't show again",
+  "event.tet.banner_title": "Happy Lunar New Year 2027",
+  "event.tet.banner_sub": "Year of the Goat — New Year's Day falls on Feb 6, 2027. Wishing you a year as bright as apricot blossom!",
+  "event.tet.chat_greeting": "🏮 Happy Lunar New Year — the Year of the Goat!"
 }

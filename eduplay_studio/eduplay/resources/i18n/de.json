@@ -1307,5 +1307,8 @@
   "editor.export_exam_notice_text": "Die App exportiert Prüfungen derzeit in einem einfachen, für vietnamesische Lehrkräfte vertrauten Format: ein leeres Prüfungsblatt zum Ausdrucken sowie eine Antworttabelle mit Bewertungsschlüssel am Ende der Datei.\n\nKlicken Sie auf „Zustimmen“, um den Speicherort der Word-Datei zu wählen.",
   "editor.export_exam_notice_agree": "Zustimmen",
   "editor.export_exam_notice_close": "Später",
-  "editor.export_exam_notice_never": "Nicht mehr anzeigen"
+  "editor.export_exam_notice_never": "Nicht mehr anzeigen",
+  "event.tet.banner_title": "Frohes Mondneujahr 2027",
+  "event.tet.banner_sub": "Jahr der Ziege — Neujahr ist am 6. Februar 2027. Ein Jahr so strahlend wie Aprikosenblüten!",
+  "event.tet.chat_greeting": "🏮 Frohes Mondneujahr — das Jahr der Ziege!"
 }

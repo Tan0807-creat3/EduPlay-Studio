@@ -3,14 +3,149 @@ Home Screen - Main landing screen with 3 action cards
 """
 
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-                              QLabel, QFrame, QSpacerItem, QSizePolicy, QBoxLayout, QGraphicsOpacityEffect)
+                              QLabel, QFrame, QSpacerItem, QSizePolicy, QBoxLayout,
+                              QGraphicsEffect)
 from PySide6.QtCore import (Signal, Qt, QSize, QPoint, QPointF, QPropertyAnimation,
-                            QEasingCurve, QParallelAnimationGroup, QTimer)
-from PySide6.QtGui import QFont, QIcon
+                            QEasingCurve, QParallelAnimationGroup, QSequentialAnimationGroup,
+                            QTimer, Property)
+from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter
 from eduplay.ui.icon_factory import build_line_icon
 from eduplay.ui.motion import ms as _motion_ms
 
 from eduplay.core.asset_loader import materialize_asset_file
+
+
+class _CardEntranceEffect(QGraphicsEffect):
+    """Trượt lên + mờ dần cho 3 thẻ trang chủ.
+
+    Vẽ lại chính nội dung thẻ với một độ lệch dọc (offsetY) và độ mờ
+    (fadeOpacity). Vì nội dung chỉ được vẽ trong khung của thẻ nên phần trượt
+    KHÔNG tràn sang vị trí của thẻ khác (khác hẳn việc move() widget trong
+    layout - vốn bị layout ghi đè và đè lên thẻ bên cạnh).
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._offset_y = 0.0
+        self._fade = 1.0
+
+    def _get_offset_y(self):
+        return self._offset_y
+
+    def _set_offset_y(self, value):
+        try:
+            v = float(value)
+        except Exception:
+            v = 0.0
+        if v != self._offset_y:
+            self._offset_y = v
+            try:
+                self.update()
+            except Exception:
+                pass
+
+    offsetY = Property(float, _get_offset_y, _set_offset_y)
+
+    def _get_fade(self):
+        return self._fade
+
+    def _set_fade(self, value):
+        try:
+            v = max(0.0, min(1.0, float(value)))
+        except Exception:
+            v = 1.0
+        if v != self._fade:
+            self._fade = v
+            try:
+                self.update()
+            except Exception:
+                pass
+
+    fadeOpacity = Property(float, _get_fade, _set_fade)
+
+    def draw(self, painter: QPainter):
+        offset = QPoint(0, 0)
+        try:
+            pixmap = self.sourcePixmap(Qt.LogicalCoordinates, offset)
+        except Exception:
+            try:
+                pixmap = self.sourcePixmap()
+            except Exception:
+                pixmap = None
+        if not pixmap or pixmap.isNull():
+            return
+        painter.save()
+        try:
+            painter.setOpacity(self._fade)
+            dy = int(round(self._offset_y))
+            painter.drawPixmap(offset.x(), offset.y() + dy, pixmap)
+        finally:
+            painter.restore()
+
+
+class _TetPetalOverlay(QWidget):
+    """Lớp phủ trong suốt vẽ cánh hoa rơi ĐÈ LÊN trên cùng màn hình."""
+
+    def __init__(self, home: "HomeScreen"):
+        super().__init__(home)
+        self._home = home
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setStyleSheet("background: transparent;")
+        self.hide()
+
+    def paintEvent(self, event):
+        home = self._home
+        petals = getattr(home, "_tet_petals", None)
+        if not petals:
+            return
+        try:
+            import math, time as _time
+            from PySide6.QtGui import QPainter
+            from PySide6.QtCore import QRect
+            from eduplay.core.event_theme import load_tet_pixmap
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            W, H = self.width(), self.height()
+            now = _time.monotonic()
+            last = getattr(home, "_tet_last_petal_t", None)
+            dt = 0.016 if last is None else max(0.0, min(0.05, now - last))
+            home._tet_last_petal_t = now
+            alive = []
+            for pt in petals:
+                pt["age"] = pt.get("age", 0.0) + dt
+                life = pt.get("life", 5.0)
+                if pt["age"] >= life or pt.get("y", 0) > H + 40:
+                    continue
+                pt["phase"] = pt.get("phase", 0.0) + dt * pt.get("sway", 1.0)
+                pt["x"] = pt.get("x", 0.0) + (pt.get("vx", 0.0) + math.sin(pt["phase"]) * 22.0) * dt
+                pt["y"] = pt.get("y", 0.0) + pt.get("vy", 50.0) * dt
+                pt["rot"] = pt.get("rot", 0.0) + pt.get("vr", 40.0) * dt
+                age = pt["age"]
+                fade_in = min(1.0, age / 0.4)
+                fade_out = min(1.0, max(0.0, (life - age) / 0.8))
+                alpha = pt.get("opacity", 0.7) * fade_in * fade_out
+                kind = pt.get("kind", "tet_petal_peach.png")
+                ppm = load_tet_pixmap(kind)
+                if ppm is None or ppm.isNull():
+                    alive.append(pt)
+                    continue
+                psz = int(pt.get("size", 16))
+                spm = ppm.scaled(psz, psz, Qt.AspectRatioMode.KeepAspectRatio,
+                                 Qt.TransformationMode.SmoothTransformation)
+                p.save()
+                p.setOpacity(alpha)
+                p.translate(pt["x"] + psz / 2, pt["y"] + psz / 2)
+                p.rotate(pt["rot"])
+                p.drawPixmap(QRect(-psz // 2, -psz // 2, psz, psz), spm)
+                p.restore()
+                alive.append(pt)
+            home._tet_petals = alive
+            p.end()
+        except Exception:
+            pass
+
 
 class HomeScreen(QWidget):
     """Home screen with 3 main action cards"""
@@ -88,6 +223,77 @@ class HomeScreen(QWidget):
         self._home_subtitle_label = subtitle_label
         content_layout.addWidget(title_label)
         content_layout.addWidget(subtitle_label)
+
+        # Event Tết Đinh Mùi 2027: trang trí NỀN (đèn lồng 2 góc trên, hoa rải
+        # mép dưới) vẽ trong paintEvent — không thêm chữ, không chiếm layout.
+        # Tự ẩn sau sự kiện (15/12/2026 – 28/02/2027).
+        self._tet_banner = None
+        self._tet_title_label = None
+        self._tet_sub_label = None
+        self._tet_pixmaps = []
+        try:
+            from eduplay.core.event_theme import is_tet_event_active, asset_path
+            if is_tet_event_active():
+                def _pm(name: str) -> QPixmap:
+                    p = QPixmap(asset_path(name))
+                    return p if not p.isNull() else QPixmap()
+                self._tet_pixmaps = [
+                    # góc trên: đèn lồng treo 2 bên
+                    ("top_l", _pm("tet_lantern.png"), 86),
+                    ("top_r", _pm("tet_lantern.png"), 86),
+                    # rải hoa/bao lì xì/pháo đối xứng 2 bên quanh đèn
+                    ("bot_1", _pm("tet_blossom.png"), 28),
+                    ("bot_2", _pm("tet_red_envelope.png"), 26),
+                    ("bot_3", _pm("tet_blossom.png"), 22),
+                    ("bot_4", _pm("tet_firecracker.png"), 24),
+                    ("bot_5", _pm("tet_blossom.png"), 28),
+                    # thêm điểm trang trí giữa 2 bên
+                    ("mid_l", _pm("tet_red_envelope.png"), 24),
+                    ("mid_r", _pm("tet_blossom.png"), 24),
+                    # góc dưới: cành hoa điểm xuyết (mờ dần vào nền)
+                    ("foot_l", _pm("tet_blossom.png"), 40),
+                    ("foot_r", _pm("tet_cherry.png"), 36),
+                    # thêm hoa góc trên phụ
+                    ("top_l2", _pm("tet_blossom.png"), 22),
+                    ("top_r2", _pm("tet_blossom.png"), 22),
+                ]
+                self._tet_banner = True  # cờ "đang hiện"
+                # Hiệu ứng: trôi lơ lửng + xoay nhẹ (vẽ nền, không đụng layout)
+                self._tet_phase = 0.0
+                self._tet_anim_p = None
+                try:
+                    self._tet_anim_p = QPropertyAnimation(self, b"tetPhase", self)
+                    self._tet_anim_p.setDuration(6000)
+                    self._tet_anim_p.setStartValue(0.0)
+                    self._tet_anim_p.setEndValue(6.2832)
+                    self._tet_anim_p.setLoopCount(-1)
+                    self._tet_anim_p.setEasingCurve(QEasingCurve.Type.Linear)
+                    self._tet_anim_p.start()
+                except Exception:
+                    self._tet_anim_p = None
+                if self._tet_anim_p is None:
+                    self._tet_timer = QTimer(self)
+                    self._tet_timer.setInterval(60)
+                    self._tet_timer.timeout.connect(self._tick_tet_anim)
+                    self._tet_timer.start()
+                # Cánh hoa rơi đợt (burst) — lần đầu khi khởi động, sau đó ngẫu nhiên
+                self._tet_petals = []
+                self._tet_last_petal_t = None
+                self._tet_burst_timer = QTimer(self)
+                self._tet_burst_timer.setSingleShot(True)
+                self._tet_burst_timer.timeout.connect(self._spawn_tet_petal_burst)
+                # Lần đầu: ngay sau khi khởi động app (delay nhỏ để widget sẵn sàng)
+                QTimer.singleShot(900, self._spawn_tet_petal_burst)
+                # Overlay phủ lên trên cùng để cánh hoa rơi đè lên mọi thứ
+                try:
+                    self._tet_overlay = _TetPetalOverlay(self)
+                    self._tet_overlay.setGeometry(self.rect())
+                    self._tet_overlay.show()
+                    self._tet_overlay.raise_()
+                except Exception:
+                    self._tet_overlay = None
+        except Exception:
+            pass
 
         self.quick_actions_host = QFrame()
         self.quick_actions_host.setObjectName("home-quick-actions")
@@ -294,6 +500,46 @@ class HomeScreen(QWidget):
                 if c.minimumHeight() != needed:
                     c.setMinimumHeight(needed)
             self.cards_layout.activate()
+        except Exception:
+            pass
+
+    def _apply_tet_texts(self, lang: str | None = None):
+        """Event Tết 2027: cập nhật dòng chào Tết theo ngôn ngữ + theme hiện tại."""
+        try:
+            if getattr(self, "_tet_banner", None) is None:
+                return
+            from eduplay.core.i18n import I18n
+            if not lang:
+                from eduplay.core.settings_manager import SettingsManager
+                lang = SettingsManager().get_language() or "en"
+            l = lang
+            try:
+                _dark = (getattr(self, "theme", None) or "") == "dark"
+            except Exception:
+                _dark = False
+            if not getattr(self, "theme", None):
+                # HomeScreen chưa có thuộc tính theme → đọc từ cài đặt
+                try:
+                    from eduplay.core.settings_manager import SettingsManager as _SM2
+                    _dark = (_SM2().get("theme", "light") or "light") == "dark"
+                except Exception:
+                    _dark = False
+            if _dark:
+                title_c, sub_c = "#FFB74D", "#E8C07A"
+            else:
+                title_c, sub_c = "#B3261E", "#8A5A00"
+            if self._tet_title_label is not None:
+                self._tet_title_label.setText(I18n.t("event.tet.banner_title", l))
+                self._tet_title_label.setStyleSheet(
+                    f"color: {title_c}; font-size: 17px; font-weight: 800;"
+                    "background: transparent; border: none;"
+                )
+            if self._tet_sub_label is not None:
+                self._tet_sub_label.setText(I18n.t("event.tet.banner_sub", l))
+                self._tet_sub_label.setStyleSheet(
+                    f"color: {sub_c}; font-size: 12px;"
+                    "background: transparent; border: none;"
+                )
         except Exception:
             pass
 
@@ -944,6 +1190,315 @@ class HomeScreen(QWidget):
         except Exception:
             pass
 
+    def _get_tet_phase(self):
+        return float(getattr(self, "_tet_phase", 0.0))
+
+    def _set_tet_phase(self, value):
+        self._tet_phase = float(value)
+        try:
+            self.update()
+        except Exception:
+            pass
+        try:
+            ov = getattr(self, "_tet_overlay", None)
+            if ov is not None and ov.isVisible():
+                ov.update()
+        except Exception:
+            pass
+
+    tetPhase = Property(float, _get_tet_phase, _set_tet_phase)
+
+
+    def _spawn_tet_petal_burst(self):
+        """Tạo 1 đợt cánh hoa rơi (burst). Lần đầu khi khởi động, sau đó ngẫu nhiên."""
+        try:
+            import random
+            if not getattr(self, "_tet_pixmaps", None):
+                return
+            W = max(300, self.width())
+            H = max(400, self.height())
+            count = random.randint(14, 24)
+            petals = getattr(self, "_tet_petals", None)
+            if petals is None:
+                petals = []
+                self._tet_petals = petals
+            for _ in range(count):
+                petals.append({
+                    "x": random.uniform(-30, W + 30),
+                    "y": random.uniform(-H * 0.7, -10),
+                    "vx": random.uniform(-26, 26),
+                    "vy": random.uniform(55, 110),
+                    "rot": random.uniform(0, 360),
+                    "vr": random.uniform(-120, 120),
+                    "size": random.randint(14, 28),
+                    "opacity": random.uniform(0.55, 0.95),
+                    "sway": random.uniform(0.8, 2.0),
+                    "phase": random.uniform(0, 6.2832),
+                    "life": random.uniform(10.0, 18.0),
+                    "age": 0.0,
+                    "kind": random.choice([
+                        "tet_petal_peach.png", "tet_petal_pink.png",
+                        "tet_petal_light.png", "tet_petal_round.png",
+                        "tet_petal_peach.png",
+                    ]),
+                })
+            # Giới hạn tổng để tránh tích tụ
+            if len(petals) > 400:
+                del petals[:-400]
+            # Đảm bảo overlay nằm trên cùng
+            try:
+                ov = getattr(self, "_tet_overlay", None)
+                if ov is not None:
+                    ov.setGeometry(self.rect())
+                    ov.show()
+                    ov.raise_()
+            except Exception:
+                pass
+            # Lên lịch đợt tiếp theo (~1 phút, có ngẫu nhiên nhẹ)
+            delay = random.randint(55000, 70000)
+            t = getattr(self, "_tet_burst_timer", None)
+            if t is not None:
+                t.start(delay)
+        except Exception:
+            pass
+    def _tick_tet_anim(self):
+        self._tet_phase = (self._tet_phase + 0.02) % 6.2832
+        try:
+            self.update()
+        except Exception:
+            pass
+        try:
+            ov = getattr(self, "_tet_overlay", None)
+            if ov is not None and ov.isVisible():
+                ov.update()
+        except Exception:
+            pass
+
+    def paintEvent(self, event):
+        """Trang trí Tết trên nền: vẽ SAU nền, TRƯỚC các widget con."""
+        super().paintEvent(event)
+        items = getattr(self, "_tet_pixmaps", None)
+        if not items:
+            return
+        try:
+            import math
+            from PySide6.QtGui import QPainter
+            from PySide6.QtCore import QRect
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            phase = float(getattr(self, "_tet_phase", 0.0))
+            W, H = self.width(), self.height()
+            # Nền hoa mai mờ nhẹ rải khắp màn hình
+            try:
+                from eduplay.core.event_theme import load_tet_pixmap
+                pm_bg = load_tet_pixmap("tet_blossom.png")
+                if not pm_bg.isNull():
+                    sp = pm_bg.scaled(14, 14, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    p.save()
+                    p.setOpacity(0.08)
+                    cols = max(10, W // 90)
+                    rows = max(6, H // 90)
+                    for i in range(cols + 1):
+                        for j in range(rows + 1):
+                            x = int(W * (i / max(1, cols)) + math.sin(i*0.7 + j*1.3) * 18) - 7
+                            y = int(H * (j / max(1, rows)) + math.cos(i*1.1 + j*0.9) * 14) - 7
+                            if 60 < y < H - 60:
+                                p.drawPixmap(x, y, sp)
+                    p.restore()
+                pm_bg2 = load_tet_pixmap("tet_cherry.png")
+                if not pm_bg2.isNull():
+                    sp2 = pm_bg2.scaled(11, 11, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    p.save()
+                    p.setOpacity(0.05)
+                    for i in range(0, cols + 1, 2):
+                        for j in range(0, rows + 1, 2):
+                            x = int(W * (i / max(1, cols)) + 35 + math.sin(i*1.4 + j*0.8) * 14)
+                            y = int(H * (j / max(1, rows)) + 25 + math.cos(i*0.6 + j*1.5) * 12)
+                            if 60 < y < H - 60:
+                                p.drawPixmap(x, y, sp2)
+                    p.restore()
+            except Exception:
+                pass
+            # Dây đèn lồng nhỏ treo ngang mép trên
+            try:
+                from eduplay.core.event_theme import load_tet_pixmap
+                pm_small = load_tet_pixmap("tet_lantern.png")
+                if not pm_small.isNull():
+                    n = max(3, min(7, W // 200))
+                    for i in range(n):
+                        frac = (i + 1) / (n + 1)
+                        lx = int(W * frac) - 14
+                        # bỏ vùng giữa (chỗ tiêu đề) — chỉ để 2 bên
+                        if 0.35 < frac < 0.65:
+                            continue
+                        bob = math.sin(phase * 0.8 + i * 0.9) * 2.5
+                        ang = math.sin(phase * 0.6 + i) * 6.0
+                        sz = 28
+                        sp = pm_small.scaled(sz, sz, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                        p.save()
+                        p.setOpacity(0.72)
+                        p.translate(lx + sz/2, 70 + bob + sz/2)
+                        p.rotate(ang)
+                        p.drawPixmap(QRect(-sz//2, -sz//2, sz, sz), sp)
+                        p.restore()
+            except Exception:
+                pass
+            # Vầng sáng ấm nhẹ phía sau đèn lồng (nền)
+            try:
+                from PySide6.QtGui import QRadialGradient, QColor, QBrush, QPen
+                for lx in (48 + 43, W - 48 - 43):
+                    rg = QRadialGradient(lx, 100, 90)
+                    rg.setColorAt(0.0, QColor(255, 190, 80, 55))
+                    rg.setColorAt(0.5, QColor(255, 120, 60, 22))
+                    rg.setColorAt(1.0, QColor(255, 120, 60, 0))
+                    p.save()
+                    p.setPen(QPen(Qt.PenStyle.NoPen))
+                    p.setBrush(QBrush(rg))
+                    p.drawEllipse(int(lx - 90), 10, 180, 180)
+                    p.restore()
+            except Exception:
+                pass
+            for slot, pm, size in items:
+                if pm.isNull():
+                    continue
+                scaled = pm.scaled(
+                    size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation)
+                angle = 0.0
+                opacity = 1.0
+                bob = 0.0
+                if slot == "top_l":
+                    rect = QRect(48, 64, size, size)
+                    bob = math.sin(phase) * 3.0
+                    angle = math.sin(phase) * 4.0
+                elif slot == "top_r":
+                    rect = QRect(W - size - 48, 64, size, size)
+                    bob = math.sin(phase + 1.2) * 3.0
+                    angle = math.sin(phase + 1.2) * 4.0
+                elif slot == "foot_l":
+                    rect = QRect(34, H - size - 34, size, size)
+                    opacity = 0.45
+                    angle = -18.0
+                elif slot == "foot_r":
+                    rect = QRect(W - size - 34, H - size - 34, size, size)
+                    opacity = 0.40
+                    angle = 22.0
+                elif slot == "mid_l":
+                    rect = QRect(22, int(H * 0.52), size, size)
+                    opacity = 0.55
+                    bob = math.sin(phase + 0.6) * 2.0
+                    angle = math.sin(phase * 0.7) * 6.0
+                elif slot == "mid_r":
+                    rect = QRect(W - size - 22, int(H * 0.50), size, size)
+                    opacity = 0.55
+                    bob = math.sin(phase + 2.0) * 2.0
+                    angle = math.sin(phase * 0.7 + 1.0) * 6.0
+                elif slot == "top_l2":
+                    rect = QRect(96, 118, size, size)
+                    opacity = 0.75
+                    bob = math.sin(phase + 0.4) * 2.0
+                    angle = math.sin(phase + 0.4) * 10.0
+                elif slot == "top_r2":
+                    rect = QRect(W - size - 96, 118, size, size)
+                    opacity = 0.75
+                    bob = math.sin(phase + 1.8) * 2.0
+                    angle = math.sin(phase + 1.8) * 10.0
+                else:
+                    # hoa nhỏ rải đối xứng quanh hai đèn lồng (vùng trống trên)
+                    idx = int(slot.split("_")[1])
+                    layout = {
+                        1: ("left", 38, 162),
+                        2: ("left", 46, 198),
+                        3: ("right", 42, 158),
+                        4: ("right", 38, 196),
+                        5: ("left", 30, 228),
+                    }
+                    side, off, y = layout.get(idx, ("left", 40, 180))
+                    x = off if side == "left" else W - size - off
+                    rect = QRect(x, y, size, size)
+                    bob = math.sin(phase + idx) * 2.5
+                    angle = math.sin(phase + idx * 0.8) * 8.0
+                    opacity = 0.9
+                p.save()
+                p.setOpacity(opacity)
+                cx, cy = rect.center().x(), rect.center().y() + bob
+                p.translate(cx, cy)
+                if angle:
+                    p.rotate(angle)
+                p.drawPixmap(QRect(-size // 2, -size // 2, size, size), scaled)
+                p.restore()
+
+            # Thành phần đặc biệt: cụm hoa lớn góc phải dưới (nền)
+            try:
+                pm_big = load_tet_pixmap("tet_blossom.png")
+                if not pm_big.isNull() and W > 400 and H > 400:
+                    sz = min(120, int(min(W, H) * 0.12))
+                    sp = pm_big.scaled(sz, sz, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    p.save()
+                    p.setOpacity(0.28)
+                    x = W - sz - 30
+                    y = H - sz - 20
+                    ang = math.sin(phase * 0.5) * 8.0
+                    p.translate(x + sz/2, y + sz/2)
+                    p.rotate(ang)
+                    p.drawPixmap(QRect(-sz//2, -sz//2, sz, sz), sp)
+                    p.restore()
+                pm_big2 = load_tet_pixmap("tet_cherry.png")
+                if not pm_big2.isNull() and W > 400 and H > 400:
+                    sz2 = min(90, int(min(W, H) * 0.09))
+                    sp2 = pm_big2.scaled(sz2, sz2, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                    p.save()
+                    p.setOpacity(0.22)
+                    x2 = 30
+                    y2 = H - sz2 - 20
+                    ang2 = math.sin(phase * 0.4 + 1.0) * 6.0
+                    p.translate(x2 + sz2/2, y2 + sz2/2)
+                    p.rotate(ang2)
+                    p.drawPixmap(QRect(-sz2//2, -sz2//2, sz2, sz2), sp2)
+                    p.restore()
+            except Exception:
+                pass
+            # Cánh hoa rơi nhẹ (trang trí động) — tính theo pha, không cần state.
+            # Dùng pixmap hoa mai có sẵn (nhỏ, mờ).
+            petal_src = None
+            for slot, pm, _sz in items:
+                if slot == "bot_1" and not pm.isNull():
+                    petal_src = pm
+                    break
+            if petal_src is not None and W > 200 and H > 200:
+                petal_specs = [
+                    (0.10, 0.06, 18, 0.35, 0.0),
+                    (0.28, 0.12, 14, 0.28, 1.1),
+                    (0.72, 0.08, 16, 0.30, 2.4),
+                    (0.88, 0.15, 13, 0.26, 3.2),
+                    (0.52, 0.04, 12, 0.22, 4.1),
+                ]
+                for fx, fy0, psz, pop, phs in petal_specs:
+                    drift = ((phase * 0.12 + phs) % 1.0)
+                    x = int(W * fx + math.sin(phase + phs) * 22)
+                    y = int((fy0 + drift * 0.55) * H)
+                    if y > H - 40:
+                        continue
+                    spm = petal_src.scaled(
+                        psz, psz, Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation)
+                    p.save()
+                    p.setOpacity(pop)
+                    p.translate(x + psz / 2, y + psz / 2)
+                    p.rotate(math.sin(phase * 1.3 + phs) * 35.0)
+                    p.drawPixmap(QRect(-psz // 2, -psz // 2, psz, psz), spm)
+                    p.restore()
+
+            try:
+                from eduplay.core.event_theme import paint_tet_petals
+                paint_tet_petals(p, self.width(), self.height(), float(getattr(self, "_tet_phase", 0.0)), count=8, alpha=0.34)
+            except Exception:
+                pass
+            p.end()
+        except Exception:
+            pass
+
     def apply_style(self, scale):
         try:
             from eduplay.core.settings_manager import SettingsManager
@@ -1010,6 +1565,13 @@ class HomeScreen(QWidget):
     
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        try:
+            ov = getattr(self, "_tet_overlay", None)
+            if ov is not None:
+                ov.setGeometry(self.rect())
+                ov.raise_()
+        except Exception:
+            pass
         if getattr(self, "_cards_fit_width", -1) != self.width():
             self._cards_fit_width = self.width()
             # Debounce: kéo cạnh cửa sổ bắn hàng chục resizeEvent; chỉ đo lại
@@ -1069,9 +1631,21 @@ class HomeScreen(QWidget):
         # Đổi theme: bỏ cache để QSS + tiêu đề gradient được dựng lại.
         self._style_cache_key = None
         self.apply_style(scale)
+        # Event Tết: đổi banner theo theme (dark/light)
+        try:
+            from eduplay.core.event_theme import banner_path, is_tet_event_active
+            if getattr(self, "_tet_banner", None) is not None and is_tet_event_active():
+                self._apply_tet_texts()
+        except Exception:
+            pass
 
     def set_language(self, lang: str):
         from eduplay.core.i18n import I18n
+        # Event Tết: banner theo ngôn ngữ
+        try:
+            self._apply_tet_texts(lang)
+        except Exception:
+            pass
         l = lang or 'en'
         try:
             if hasattr(self, "_home_title_label"):
@@ -1157,79 +1731,121 @@ class HomeScreen(QWidget):
         """Toggle AI chat widget"""
         self.chat_toggled.emit()
 
-    def animate_cards_entrance(self):
-        """Animate action cards from slightly below with fade-in."""
-        try:
-            cards = [getattr(self, "create_card", None), getattr(self, "edit_card", None), getattr(self, "play_card", None)]
-            cards = [c for c in cards if c is not None]
-            if not cards:
-                return
+    _ENTRANCE_LIFT = 26
+
+    def _action_cards(self):
+        """Trả về 3 thẻ hành động (bỏ qua thẻ chưa tạo)."""
+        return [c for c in (getattr(self, "create_card", None),
+                            getattr(self, "edit_card", None),
+                            getattr(self, "play_card", None)) if c is not None]
+
+    def _ensure_entrance_effect(self, card):
+        eff = card.graphicsEffect()
+        if not isinstance(eff, _CardEntranceEffect):
+            eff = _CardEntranceEffect(card)
+            card.setGraphicsEffect(eff)
+        return eff
+
+    def prepare_cards_entrance(self):
+        """Ẩn 3 thẻ (mờ hẳn + tụt xuống) NGAY, trước khi màn Home lộ ra.
+
+        Gọi hàm này khi overlay khởi động còn đang che màn hình để người dùng
+        KHÔNG thấy thẻ nằm sẵn ở vị trí cuối rồi mới chạy hiệu ứng.
+        """
+        for card in self._action_cards():
             try:
-                self._entrance_anim_refs = []
+                eff = self._ensure_entrance_effect(card)
+                eff._set_offset_y(float(self._ENTRANCE_LIFT))
+                eff._set_fade(0.0)
             except Exception:
                 pass
-            base_delay = 40
-            stagger = _motion_ms(110)
-            lift = 26
-            duration = 360
-            for i, card in enumerate(cards):
+
+    def animate_cards_entrance(self):
+        """3 thẻ trượt từ dưới lên + mờ dần, hiện lần lượt.
+
+        Dùng _CardEntranceEffect (vẽ lệch nội dung trong khung của chính thẻ)
+        thay cho move() widget, nên không đụng layout và không lấn sang thẻ kế.
+        """
+        try:
+            cards = self._action_cards()
+            if not cards:
+                return
+            # Huỷ mọi lần chạy cũ (kể cả phần chờ so le chưa kịp bắt đầu) để
+            # một lần vào Home chỉ có MỘT hiệu ứng - tránh nhấp/nháy 3 thẻ khi
+            # người dùng vào lại màn Home liên tiếp.
+            for old_grp in getattr(self, "_entrance_anim_refs", []) or []:
                 try:
-                    end_pos = card.pos()
-                    start_pos = QPoint(end_pos.x(), end_pos.y() + lift)
+                    old_grp.stop()
+                    old_grp.deleteLater()
+                except Exception:
+                    pass
+            self._entrance_anim_refs = []
+            base_delay = 40
+            stagger = 110
+            lift = float(self._ENTRANCE_LIFT)
+            duration = _motion_ms(360)
+            if duration <= 0:
+                # Giảm chuyển động: hiện thẳng, không animation.
+                for card in cards:
                     try:
-                        card.move(start_pos)
+                        if isinstance(card.graphicsEffect(), _CardEntranceEffect):
+                            card.setGraphicsEffect(None)
                     except Exception:
                         pass
-                    eff = card.graphicsEffect()
-                    if not isinstance(eff, QGraphicsOpacityEffect):
-                        eff = QGraphicsOpacityEffect(card)
-                        card.setGraphicsEffect(eff)
-                    eff.setOpacity(0.0)
-                    pos_anim = QPropertyAnimation(card, b"pos", self)
-                    pos_anim.setDuration(_motion_ms(duration))
-                    pos_anim.setStartValue(start_pos)
-                    pos_anim.setEndValue(end_pos)
+                return
+            for i, card in enumerate(cards):
+                try:
+                    eff = self._ensure_entrance_effect(card)
+                    # Trạng thái đầu: tụt xuống + trong suốt.
+                    eff._set_offset_y(lift)
+                    eff._set_fade(0.0)
+                    pos_anim = QPropertyAnimation(eff, b"offsetY")
+                    pos_anim.setDuration(duration)
+                    pos_anim.setStartValue(lift)
+                    pos_anim.setEndValue(0.0)
                     pos_anim.setEasingCurve(QEasingCurve.OutCubic)
-                    op_anim = QPropertyAnimation(eff, b"opacity", self)
-                    op_anim.setDuration(_motion_ms(duration - 40))
+                    op_anim = QPropertyAnimation(eff, b"fadeOpacity")
+                    op_anim.setDuration(max(1, duration - 40))
                     op_anim.setStartValue(0.0)
                     op_anim.setEndValue(1.0)
                     op_anim.setEasingCurve(QEasingCurve.OutCubic)
-                    grp = QParallelAnimationGroup(self)
-                    grp.addAnimation(pos_anim)
-                    grp.addAnimation(op_anim)
+                    par = QParallelAnimationGroup()
+                    par.addAnimation(pos_anim)
+                    par.addAnimation(op_anim)
 
-                    def _cleanup_effect(card=card, grp=grp):
-                        # QGraphicsOpacityEffect giu nguyen tren card se
-                        # lam MOI khung hinh phai ve qua 1 buffer trung gian
-                        # (mat ~1 lan render), VA vo hieu hoa quang sang cua
-                        # badge con (Qt khong ho tro effect long nhau).
-                        # Vi vay phai go bang moi gia: kiem tra theo LOAI chu
-                        # khong so sanh identity (PySide co the tra wrapper
-                        # Python khac nhau cho cung mot effect C++).
+                    def _done(c=card, e=eff, g=par):
+                        # Gỡ effect SAU khi chạy xong để nội dung con hiển thị bình
+                        # thường; chỉ gỡ nếu effect vẫn là của chính lần chạy này.
                         try:
-                            from PySide6.QtWidgets import QGraphicsOpacityEffect
-
-                            if isinstance(card.graphicsEffect(), QGraphicsOpacityEffect):
-                                card.setGraphicsEffect(None)
+                            if c.graphicsEffect() is e:
+                                c.setGraphicsEffect(None)
                         except Exception:
                             pass
 
-                    grp.finished.connect(_cleanup_effect)
-                    delay = base_delay + i * stagger
-                    QTimer.singleShot(delay, grp.start)
-                    # Lưới an toàn: nếu `finished` không phát (duration 0 khi
-                    # bật "giảm chuyển động", hoặc group bị huỷ), effect mờ
-                    # vẫn phải được gỡ - nếu còn, badge con (có effect riêng)
-                    # sẽ không được vẽ vì Qt không hỗ trợ effect lồng nhau.
-                    QTimer.singleShot(delay + _motion_ms(duration) + 260,
-                                      _cleanup_effect)
-                    self._entrance_anim_refs.append(grp)
+                    # So le bằng QPauseAnimation nằm trong chính nhóm: dừng nhóm
+                    # là huỷ luôn phần chờ, không để lại QTimer mồ côi.
+                    seq = QSequentialAnimationGroup(self)
+                    seq.addPause(base_delay + i * stagger)
+                    seq.addAnimation(par)
+                    seq.finished.connect(_done)
+                    self._entrance_anim_refs.append(seq)
+                    seq.start()
                 except Exception:
                     continue
         except Exception:
             pass
 
-"""
-Nguyen-Thanh-Tan ¬_¬
-"""
+    def fade_out_cards(self):
+        """Ẩn 3 thẻ khi rời Home - KHÔNG đụng tới layout.
+
+        Chỉ đặt effect về trạng thái trong suốt (fade=0, tụt xuống) thay vì
+        setVisible(False). Nhờ vậy thẻ vẫn luôn chiếm chỗ trong layout nên khi
+        quay lại Home khung hình không bị co rồi giãn ra (nguyên nhân gây giật).
+        """
+        for card in self._action_cards():
+            try:
+                eff = self._ensure_entrance_effect(card)
+                eff._set_offset_y(float(self._ENTRANCE_LIFT))
+                eff._set_fade(0.0)
+            except Exception:
+                pass

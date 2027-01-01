@@ -3,7 +3,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                 QFileDialog, QMessageBox, QApplication, QStyle)
 from PySide6.QtCore import Qt, Signal, QTimer, QPoint, QEvent, QSize
 from PySide6.QtCore import QPropertyAnimation, QEasingCurve, QParallelAnimationGroup
-from PySide6.QtGui import QIcon, QPixmap, QKeySequence, QShortcut
+from PySide6.QtGui import QIcon, QPixmap, QKeySequence, QShortcut, QPainter
 from PySide6.QtWidgets import QGraphicsOpacityEffect
 from eduplay.core.i18n import I18n
 from eduplay.core.settings_manager import SettingsManager
@@ -46,7 +46,63 @@ class EditorScreen(QWidget):
         self.setup_ui()
         self.connect_signals()
         self.refresh_autosave_settings()
+        self._tet_phase = 0.0
+        self._tet_anim = None
+        self._tet_timer = None
+        self._tet_items = []
+        self._init_tet_decoration()
         
+
+    def _init_tet_decoration(self):
+        try:
+            from eduplay.core.event_theme import is_tet_event_active
+            if not is_tet_event_active():
+                return
+            # Trang trí nhẹ ở góc — không đụng vùng soạn thảo
+            self._tet_items = [
+                ("tl", "tet_lantern.png", 34, 0.45, 0.0),
+                ("tr", "tet_lantern.png", 34, 0.45, 0.0),
+                ("bl", "tet_blossom.png", 20, 0.35, -8.0),
+                ("br", "tet_cherry.png", 20, 0.35, 10.0),
+            ]
+            from PySide6.QtCore import QPropertyAnimation, QEasingCurve, Property
+            def _get():
+                return self._tet_phase
+            def _set(v):
+                self._tet_phase = float(v)
+                try:
+                    self.update()
+                except Exception:
+                    pass
+            setattr(type(self), "_tetPhaseED", Property(float, _get, _set))
+            self._tet_anim = QPropertyAnimation(self, b"_tetPhaseED", self)
+            self._tet_anim.setDuration(8000)
+            self._tet_anim.setStartValue(0.0)
+            self._tet_anim.setEndValue(6.2832)
+            self._tet_anim.setLoopCount(-1)
+            self._tet_anim.setEasingCurve(QEasingCurve.Type.Linear)
+            self._tet_anim.start()
+        except Exception:
+            self._tet_anim = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        items = getattr(self, "_tet_items", None)
+        if not items:
+            return
+        try:
+            from eduplay.core.event_theme import paint_tet_corners
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            paint_tet_corners(p, self.width(), self.height(), items, float(getattr(self, "_tet_phase", 0.0)))
+            try:
+                from eduplay.core.event_theme import paint_tet_petals
+                paint_tet_petals(p, self.width(), self.height(), float(getattr(self, "_tet_phase", 0.0)), count=8, alpha=0.34)
+            except Exception:
+                pass
+            p.end()
+        except Exception:
+            pass
     def apply_editor_font(self, family=None, size=None):
         """Ap font noi dung (do nguoi dung chon trong Cai dat) cho panel soan.
 

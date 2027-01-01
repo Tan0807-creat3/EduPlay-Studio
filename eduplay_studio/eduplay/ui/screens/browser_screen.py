@@ -6,8 +6,8 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
                                QPushButton, QLabel, QFrame, QScrollArea,
                                QMessageBox, QFileDialog, QLineEdit, QSizePolicy, QMenu, QGraphicsDropShadowEffect, QListView)
 from PySide6.QtGui import QAction, QColor, QPalette
-from PySide6.QtCore import Signal, Qt, QSize
-from PySide6.QtGui import QFont, QIcon, QPixmap
+from PySide6.QtCore import Signal, Qt, QSize, QTimer, Property
+from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter
 from pathlib import Path
 from datetime import datetime
 import os
@@ -449,7 +449,12 @@ class BrowserScreen(QWidget):
         self._stable_scale = None
         self._requested_scale = 1.0
         self._current_theme = "dark"
+        self._tet_phase = 0.0
+        self._tet_anim = None
+        self._tet_timer = None
+        self._tet_items = []
         self.init_ui()
+        self._init_tet_decoration()
         try:
             from eduplay.core.settings_manager import SettingsManager
             theme = SettingsManager().get_theme() or "dark"
@@ -597,6 +602,60 @@ class BrowserScreen(QWidget):
             except Exception:
                 pass
 
+
+    def _init_tet_decoration(self):
+        try:
+            from eduplay.core.event_theme import is_tet_event_active
+            if not is_tet_event_active():
+                return
+            self._tet_items = [
+                ("tl", "tet_lantern.png", 48, 0.68, 0.0),
+                ("tr", "tet_lantern.png", 48, 0.68, 0.0),
+                ("bl", "tet_blossom.png", 22, 0.50, -6.0),
+                ("br", "tet_cherry.png", 22, 0.50, 8.0),
+                ("ml", "tet_red_envelope.png", 20, 0.42, 0.0),
+                ("mr", "tet_red_envelope.png", 20, 0.42, 0.0),
+                ("tl2", "tet_blossom.png", 16, 0.50, 8.0),
+                ("tr2", "tet_blossom.png", 16, 0.50, -8.0),
+            ]
+            from PySide6.QtCore import QPropertyAnimation, QEasingCurve
+            def _get():
+                return self._tet_phase
+            def _set(v):
+                self._tet_phase = float(v)
+                try:
+                    self.update()
+                except Exception:
+                    pass
+            setattr(type(self), "_tetPhaseBR", Property(float, _get, _set))
+            self._tet_anim = QPropertyAnimation(self, b"_tetPhaseBR", self)
+            self._tet_anim.setDuration(7500)
+            self._tet_anim.setStartValue(0.0)
+            self._tet_anim.setEndValue(6.2832)
+            self._tet_anim.setLoopCount(-1)
+            self._tet_anim.setEasingCurve(QEasingCurve.Type.Linear)
+            self._tet_anim.start()
+        except Exception:
+            self._tet_anim = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        items = getattr(self, "_tet_items", None)
+        if not items:
+            return
+        try:
+            from eduplay.core.event_theme import paint_tet_corners
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            paint_tet_corners(p, self.width(), self.height(), items, float(getattr(self, "_tet_phase", 0.0)))
+            try:
+                from eduplay.core.event_theme import paint_tet_petals
+                paint_tet_petals(p, self.width(), self.height(), float(getattr(self, "_tet_phase", 0.0)), count=8, alpha=0.34)
+            except Exception:
+                pass
+            p.end()
+        except Exception:
+            pass
     def apply_theme(self, theme: str | None = None):
         try:
             from eduplay.core.settings_manager import SettingsManager

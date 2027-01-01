@@ -323,11 +323,6 @@ class PathResolver:
         return db_path
 
     @staticmethod
-    def resolve_ai_token_cache_path() -> Path:
-        """Return Documents/EduPlay/Settings/ai_proxy_token.txt."""
-        return PathResolver.resolve_settings_dir() / "ai_proxy_token.txt"
-
-    @staticmethod
     def _get_onedrive_roots_uncached() -> List[Path]:
         r"""Uncached version of OneDrive roots detection (do not call directly, use _get_onedrive_roots)."""
 

@@ -1307,5 +1307,8 @@
   "editor.export_exam_notice_text": "L'application exporte actuellement les examens dans un format d'épreuve de base, familier aux enseignants vietnamiens : une feuille d'examen vierge à imprimer, suivie du corrigé et du barème à la fin du fichier.\n\nCliquez sur « D'accord » pour choisir où enregistrer le fichier Word.",
   "editor.export_exam_notice_agree": "D'accord",
   "editor.export_exam_notice_close": "Plus tard",
-  "editor.export_exam_notice_never": "Ne plus afficher"
+  "editor.export_exam_notice_never": "Ne plus afficher",
+  "event.tet.banner_title": "Joyeux Nouvel An lunaire 2027",
+  "event.tet.banner_sub": "Année de la Chèvre — le Nouvel An tombe le 6 février 2027. Une année aussi éclatante que la fleur d'abricotier !",
+  "event.tet.chat_greeting": "🏮 Joyeux Nouvel An lunaire — l'Année de la Chèvre !"
 }

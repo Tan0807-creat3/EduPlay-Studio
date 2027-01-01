@@ -6,8 +6,8 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
                                QLineEdit, QTextEdit, QPushButton,
                                QLabel, QFrame, QSpacerItem, QSizePolicy,
                                QToolButton)
-from PySide6.QtCore import Signal, Qt, QSize
-from PySide6.QtGui import QFont, QPalette, QColor
+from PySide6.QtCore import Signal, Qt, QSize, QTimer, Property
+from PySide6.QtGui import QFont, QPalette, QColor, QPainter
 from eduplay.core.i18n import I18n
 from eduplay.core.settings_manager import SettingsManager
 from eduplay.ui.icon_factory import build_line_icon, build_standard_ui_icon, strip_icon_text
@@ -22,7 +22,12 @@ class NewProjectScreen(QWidget):
     
     def __init__(self):
         super().__init__()
+        self._tet_phase = 0.0
+        self._tet_anim = None
+        self._tet_timer = None
+        self._tet_items = []
         self.init_ui()
+        self._init_tet_decoration()
     
     def init_ui(self):
         """Initialize the UI"""
@@ -84,6 +89,76 @@ class NewProjectScreen(QWidget):
         except Exception:
             pass
     
+
+    def _init_tet_decoration(self):
+        try:
+            from eduplay.core.event_theme import is_tet_event_active
+            if not is_tet_event_active():
+                return
+            self._tet_items = [
+                ("tl", "tet_lantern.png", 52, 0.72, 0.0),
+                ("tr", "tet_lantern.png", 52, 0.72, 0.0),
+                ("bl", "tet_blossom.png", 26, 0.55, -10.0),
+                ("br", "tet_cherry.png", 24, 0.55, 12.0),
+                ("ml", "tet_red_envelope.png", 22, 0.50, 0.0),
+                ("mr", "tet_firecracker.png", 22, 0.50, 0.0),
+                ("tl2", "tet_blossom.png", 18, 0.55, 8.0),
+                ("tr2", "tet_blossom.png", 18, 0.55, -8.0),
+                ("bl2", "tet_blossom.png", 18, 0.45, 0.0),
+                ("br2", "tet_red_envelope.png", 18, 0.40, 0.0),
+            ]
+            from PySide6.QtCore import QPropertyAnimation, QEasingCurve
+            def _get():
+                return self._tet_phase
+            def _set(v):
+                self._tet_phase = float(v)
+                try:
+                    self.update()
+                except Exception:
+                    pass
+            setattr(type(self), "_tetPhaseNP", Property(float, _get, _set))
+            self._tet_anim = QPropertyAnimation(self, b"_tetPhaseNP", self)
+            self._tet_anim.setDuration(7000)
+            self._tet_anim.setStartValue(0.0)
+            self._tet_anim.setEndValue(6.2832)
+            self._tet_anim.setLoopCount(-1)
+            self._tet_anim.setEasingCurve(QEasingCurve.Type.Linear)
+            self._tet_anim.start()
+        except Exception:
+            self._tet_anim = None
+            try:
+                self._tet_timer = QTimer(self)
+                self._tet_timer.setInterval(80)
+                self._tet_timer.timeout.connect(self._tet_tick)
+                self._tet_timer.start()
+            except Exception:
+                self._tet_timer = None
+
+    def _tet_tick(self):
+        self._tet_phase = (self._tet_phase + 0.03) % 6.2832
+        try:
+            self.update()
+        except Exception:
+            pass
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        items = getattr(self, "_tet_items", None)
+        if not items:
+            return
+        try:
+            from eduplay.core.event_theme import paint_tet_corners
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            paint_tet_corners(p, self.width(), self.height(), items, float(getattr(self, "_tet_phase", 0.0)))
+            try:
+                from eduplay.core.event_theme import paint_tet_petals
+                paint_tet_petals(p, self.width(), self.height(), float(getattr(self, "_tet_phase", 0.0)), count=8, alpha=0.34)
+            except Exception:
+                pass
+            p.end()
+        except Exception:
+            pass
     def create_header(self, layout):
         """Create header with back button and title"""
         header = QFrame()

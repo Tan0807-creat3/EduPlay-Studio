@@ -185,7 +185,6 @@ class SettingsManager:
     def _is_sensitive_path(self, key: str) -> bool:
         return (
             key == "ai_settings.proxy_token"
-            or key == "device_auth.device_key"
             or key == "puter_ai.api_key"
             or key.startswith("api_keys.")
             or key.startswith("api_keys_pool.")
@@ -263,11 +262,6 @@ class SettingsManager:
             if "proxy_token" in out:
                 out["proxy_token"] = self._decrypt_sensitive_value("ai_settings.proxy_token", out.get("proxy_token", ""))
             return out
-        if key == "device_auth" and isinstance(value, dict):
-            out = copy.deepcopy(value)
-            if "device_key" in out:
-                out["device_key"] = self._decrypt_sensitive_value("device_auth.device_key", out.get("device_key", ""))
-            return out
         if key == "puter_ai" and isinstance(value, dict):
             out = copy.deepcopy(value)
             if "api_key" in out:
@@ -310,14 +304,6 @@ class SettingsManager:
             encrypted = self._encrypt_sensitive_value("ai_settings.proxy_token", secret)
             if encrypted != secret:
                 ai_settings["proxy_token"] = encrypted
-                changed = True
-
-        device_auth = self.settings.get("device_auth")
-        if isinstance(device_auth, dict) and "device_key" in device_auth:
-            secret = device_auth.get("device_key", "")
-            encrypted = self._encrypt_sensitive_value("device_auth.device_key", secret)
-            if encrypted != secret:
-                device_auth["device_key"] = encrypted
                 changed = True
 
         puter_ai = self.settings.get("puter_ai")
@@ -667,10 +653,7 @@ class SettingsManager:
                 "_user_set": False
             },
             "device_auth": {
-                "device_key": "",
-                "device_id": "",
-                "machine_fingerprint": "",
-                "last_bound_at": ""
+                "device_id": ""
             },
             "puter_ai": {
                 "api_key": "",

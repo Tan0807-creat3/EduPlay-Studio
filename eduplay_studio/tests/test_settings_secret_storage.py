@@ -71,22 +71,6 @@ class TestSettingsSecretStorage(unittest.TestCase):
                 self.assertNotIn("gsk_legacy_secret_1234567890", raw)
                 self.assertNotIn("legacy_proxy_secret_123", raw)
 
-    def test_device_key_is_not_stored_in_plaintext(self):
-        from eduplay.core.settings_manager import SettingsManager
-
-        with tempfile.TemporaryDirectory() as tmp:
-            settings_dir = Path(tmp)
-            with patch.object(SettingsManager, "_get_settings_directory", return_value=settings_dir):
-                manager = SettingsManager()
-                device_key = "dkey_secret_machine_binding_123456"
-                manager.set("device_auth.device_key", device_key)
-
-                raw = (settings_dir / "settings.json").read_text(encoding="utf-8")
-                self.assertNotIn(device_key, raw)
-
-                reloaded = SettingsManager()
-                self.assertEqual(reloaded.get("device_auth.device_key", ""), device_key)
-
 
 if __name__ == "__main__":
     unittest.main()

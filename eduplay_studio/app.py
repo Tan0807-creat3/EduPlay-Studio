@@ -705,7 +705,7 @@ class EduPlayApp(QApplication):
         """Start the application event loop"""
         # SettingsManager MUST be constructed BEFORE AIService and shared with
         # it. If AIService is created first without a settings_manager, it builds
-        # its own internal SettingsManager (inside _resolve_base_url/_device_key)
+        # its own internal SettingsManager (inside _resolve_base_url)
         # which writes settings.json before we reach the explicit construction.
         # The later instance would then see the file as "pre-existing" and
         # silently skip the first-time flow (language popup + onboarding), even

@@ -27,6 +27,7 @@ node_modules/
 Thumbs.db
 
 # Thu muc sinh tu dong / ban tai ve (khong dua vao repo)
+.eduplay_settings/
 eduplay_studio/eduplay/preview_edge_profile/
 .firebase_hosting_stage_modern/
 WWBM-master/
